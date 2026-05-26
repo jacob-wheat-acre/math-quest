@@ -115,6 +115,8 @@ def init_db():
             'ALTER TABLE characters ADD COLUMN last_week_xp INTEGER DEFAULT 0',
             "ALTER TABLE characters ADD COLUMN unit_xp      TEXT DEFAULT '{}'",
             "ALTER TABLE characters ADD COLUMN cosmetics    TEXT DEFAULT '{}'",
+            'ALTER TABLE characters ADD COLUMN rounds_en    INTEGER DEFAULT 0',
+            'ALTER TABLE characters ADD COLUMN rounds_es    INTEGER DEFAULT 0',
         ]:
             try:
                 c.execute(col_sql)
@@ -290,38 +292,45 @@ def give_reward(name):
     xp_earned = max(0, int(d.get('xp', 0)))
     new_items = [i for i in d.get('items', []) if i in ITEMS]
     unit_id   = str(d.get('unit', ''))   # topic played ('u1'–'u8' or 'mix')
+    lang      = 'es' if d.get('lang') == 'es' else 'en'
 
     with sqlite3.connect(DB) as c:
         maybe_reset_week(c)
         row = c.execute(
-            'SELECT xp, items, rounds_played, COALESCE(week_xp,0), COALESCE(unit_xp,"{}") FROM characters WHERE name=?',
+            'SELECT xp, items, rounds_played, COALESCE(week_xp,0), COALESCE(unit_xp,"{}"), '
+            'COALESCE(rounds_en,0), COALESCE(rounds_es,0) FROM characters WHERE name=?',
             (name,)
         ).fetchone()
         if row:
-            old_xp, items_json, old_rounds, old_week_xp, unit_xp_json = row
+            old_xp, items_json, old_rounds, old_week_xp, unit_xp_json, old_rounds_en, old_rounds_es = row
             old_items = json.loads(items_json or '[]')
             unit_xp   = json.loads(unit_xp_json or '{}')
         else:
             old_xp, old_items, old_rounds, old_week_xp, unit_xp = 0, [], 0, 0, {}
+            old_rounds_en, old_rounds_es = 0, 0
 
         total_xp    = old_xp + xp_earned
         new_level   = calc_level(total_xp)
         all_items   = old_items + new_items
         new_rounds  = old_rounds + 1
         new_week_xp = old_week_xp + xp_earned
+        new_rounds_en = old_rounds_en + (1 if lang == 'en' else 0)
+        new_rounds_es = old_rounds_es + (1 if lang == 'es' else 0)
 
         if unit_id in IM_UNIT_META:          # skip 'mix' — no single unit to credit
             unit_xp[unit_id] = unit_xp.get(unit_id, 0) + xp_earned
 
         c.execute('''
-            INSERT INTO characters (name, xp, level, items, rounds_played, week_xp, unit_xp, last_played)
-            VALUES (?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
+            INSERT INTO characters (name, xp, level, items, rounds_played, week_xp, unit_xp,
+                                    rounds_en, rounds_es, last_played)
+            VALUES (?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
             ON CONFLICT(name) DO UPDATE SET
                 xp=excluded.xp, level=excluded.level, items=excluded.items,
                 rounds_played=excluded.rounds_played, week_xp=excluded.week_xp,
-                unit_xp=excluded.unit_xp, last_played=CURRENT_TIMESTAMP
+                unit_xp=excluded.unit_xp, rounds_en=excluded.rounds_en,
+                rounds_es=excluded.rounds_es, last_played=CURRENT_TIMESTAMP
         ''', (name, total_xp, new_level, json.dumps(all_items), new_rounds,
-              new_week_xp, json.dumps(unit_xp)))
+              new_week_xp, json.dumps(unit_xp), new_rounds_en, new_rounds_es))
 
     return jsonify({'xp': total_xp, 'level': new_level, 'items': all_items})
 
@@ -430,7 +439,8 @@ def teacher():
 
     with sqlite3.connect(DB) as c:
         chars_raw = c.execute(
-            'SELECT name, xp, level, items, rounds_played, last_played '
+            'SELECT name, xp, level, items, rounds_played, last_played, '
+            'COALESCE(rounds_en,0), COALESCE(rounds_es,0) '
             'FROM characters ORDER BY xp DESC LIMIT 30'
         ).fetchall()
         total_rounds = c.execute('SELECT COALESCE(SUM(rounds_played),0) FROM characters').fetchone()[0]
@@ -448,8 +458,10 @@ def teacher():
 
     chars    = [{'name': r[0], 'xp': r[1], 'level': r[2],
                  'item_count': len(json.loads(r[3] or '[]')),
-                 'rounds': r[4], 'last_played': (r[5] or '')[:10]}
+                 'rounds': r[4], 'last_played': (r[5] or '')[:10],
+                 'rounds_en': r[6], 'rounds_es': r[7]}
                 for r in chars_raw]
+    spanish_count = sum(1 for c in chars if c['rounds_es'] > 0)
     settings = {r[0]: r[1] == '1' for r in settings_rows if r[0] != 'max_difficulty'}
     max_difficulty = next((int(r[1]) for r in settings_rows if r[0] == 'max_difficulty'), 2)
 
@@ -544,7 +556,7 @@ def teacher():
         chars=chars, qr=make_qr(url), url=url, msg=msg,
         total_rounds=total_rounds, char_count=char_count, max_level=max_level,
         settings=settings, diag_data=diag_data, max_difficulty=max_difficulty,
-        needs_attention=needs_attention)
+        needs_attention=needs_attention, spanish_count=spanish_count)
 
 @app.route('/teacher/delete_student', methods=['POST'])
 def delete_student():

@@ -1070,7 +1070,7 @@ async function saveReward(xp,items,unit){
   try{
     const r=await fetch(`/api/character/${encodeURIComponent(character.name)}/reward`,{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({xp,items,unit})
+      body:JSON.stringify({xp,items,unit,lang})
     }); return await r.json();
   } catch{ return null; }
 }

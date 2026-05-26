@@ -475,6 +475,18 @@
       <span>⚔️ Adventurer Roster</span>
       <span style="font-size:.72rem;color:var(--muted);font-weight:700" id="deleteHint">Unlock to delete students</span>
     </div>
+    {% if chars %}
+    <div style="margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+      {% if spanish_count > 0 %}
+      <span style="background:rgba(96,165,250,.15);border:1px solid rgba(96,165,250,.4);border-radius:100px;padding:4px 12px;font-size:.78rem;font-weight:800;color:#60a5fa">
+        🌐 {{ spanish_count }} student{{ 's' if spanish_count != 1 }} using Spanish
+      </span>
+      {% else %}
+      <span style="font-size:.78rem;color:var(--muted);font-weight:700">🌐 No Spanish usage yet</span>
+      {% endif %}
+      <span style="font-size:.78rem;color:var(--muted);font-weight:700">· {{ char_count }} student{{ 's' if char_count != 1 }}</span>
+    </div>
+    {% endif %}
 
     {% set level_titles = ['','Math Squire','Apprentice','Scout','Number Knight','Equation Mage',
                            'Ratio Ranger','Fraction Warrior','Spell Caster','Math Champion',
@@ -491,6 +503,7 @@
           <th>Title &amp; XP</th>
           <th>Items</th>
           <th>Quests</th>
+          <th>Lang</th>
           <th>Last Seen</th>
           <th colspan="2"></th>
         </tr>
@@ -511,6 +524,16 @@
           </td>
           <td style="color:var(--muted)">🎒 {{ c.item_count }}</td>
           <td style="color:var(--muted)">{{ c.rounds }}</td>
+          <td style="font-size:.78rem;white-space:nowrap">
+            {%- if c.rounds_es > 0 and c.rounds_en == 0 -%}
+              <span style="color:#60a5fa;font-weight:800">🌐 ES only</span>
+            {%- elif c.rounds_es > 0 -%}
+              <span style="color:#60a5fa;font-weight:800">🌐 {{ c.rounds_es }}×</span>
+              <span style="color:var(--muted)"> / {{ c.rounds_en }}×</span>
+            {%- else -%}
+              <span style="color:var(--muted)">EN</span>
+            {%- endif -%}
+          </td>
           <td style="color:var(--muted);font-size:.78rem">{{ c.last_played }}</td>
           <td>
             <button class="award-btn" id="award-{{ loop.index }}"
