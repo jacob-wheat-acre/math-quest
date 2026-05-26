@@ -76,12 +76,12 @@
     .module-list { display:flex; flex-direction:column; gap:6px; }
 
     /* unit group header */
-    .mod-grp-hdr { display:flex; align-items:center; gap:8px; padding:7px 4px 4px;
+    .mod-grp-hdr { display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; padding:7px 4px 4px;
                    border-bottom:1px solid rgba(255,255,255,.08); margin-top:12px; }
     .mod-grp-hdr:first-child { margin-top:0; }
     .mod-grp-num  { font-size:.6rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
-    .mod-grp-name { font-size:.75rem; font-weight:800; flex:1; }
-    .mod-grp-btns { display:flex; gap:5px; }
+    .mod-grp-name { font-size:.75rem; font-weight:800; flex:1; min-width:0; }
+    .mod-grp-btns { display:flex; gap:5px; flex-basis:100%; }
     .mod-grp-btn  { font-family:'Nunito',sans-serif; font-size:.65rem; font-weight:800;
                     padding:3px 9px; border-radius:100px; border:1px solid rgba(255,255,255,.12);
                     background:var(--card2); color:var(--muted); cursor:pointer; transition:background .15s;
@@ -305,9 +305,34 @@
     <div class="card">
       <div class="card-title">📚 IM Unit Modules</div>
 
+      <!-- Difficulty throttle (top of this card) -->
+      <div style="margin-bottom:18px">
+        <div style="font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">🎯 Question Difficulty</div>
+        <div class="diff-seg">
+          <button class="diff-seg-btn {% if max_difficulty == 0 %}ds-active-0{% endif %}"
+                  onclick="setDifficulty(0)">
+            🟢 Easy<br>Only
+          </button>
+          <button class="diff-seg-btn {% if max_difficulty == 1 %}ds-active-1{% endif %}"
+                  onclick="setDifficulty(1)">
+            🟡 Easy +<br>Medium
+          </button>
+          <button class="diff-seg-btn {% if max_difficulty == 2 %}ds-active-2{% endif %}"
+                  onclick="setDifficulty(2)">
+            🔴 All<br>Levels
+          </button>
+        </div>
+        <div class="diff-note" id="diffNote">
+          {% if max_difficulty == 0 %}Easy questions only
+          {% elif max_difficulty == 1 %}Questions up through medium difficulty
+          {% else %}Full schedule — easy → medium → hard
+          {% endif %}
+        </div>
+      </div>
+
       <div class="unlock-row">
-        <span class="unlock-status" id="lockStatus">🔒 Locked</span>
-        <button class="unlock-btn" id="unlockBtn" onclick="unlockPanel()">Unlock to Edit</button>
+        <span class="unlock-status unlocked" id="lockStatus">🔓 Unlocked</span>
+        <button class="unlock-btn" id="unlockBtn" onclick="unlockPanel()">🔒 Lock</button>
       </div>
 
       <div class="module-list" id="moduleList">
@@ -399,18 +424,18 @@
           <div class="mod-grp-btns">
             <a class="mod-grp-btn" href="{{ en_url }}" target="_blank" rel="noopener">📖 EN</a>
             <a class="mod-grp-btn" href="{{ es_url }}" target="_blank" rel="noopener">🌐 ES</a>
-            <button class="mod-grp-btn" id="gbtn-{{ gid }}-on"  onclick="setGroup('{{ gid }}',true)"  disabled>All On</button>
-            <button class="mod-grp-btn" id="gbtn-{{ gid }}-off" onclick="setGroup('{{ gid }}',false)" disabled>All Off</button>
+            <button class="mod-grp-btn" id="gbtn-{{ gid }}-on"  onclick="setGroup('{{ gid }}',true)" >All On</button>
+            <button class="mod-grp-btn" id="gbtn-{{ gid }}-off" onclick="setGroup('{{ gid }}',false)">All Off</button>
           </div>
         </div>
         {% for uid, uname in subs %}
-        <div class="module-row {{ 'enabled' if settings.get(uid, True) else 'disabled' }}" id="mrow-{{ uid }}">
+        <div class="module-row {{ 'enabled' if settings.get(uid, False) else 'disabled' }}" id="mrow-{{ uid }}">
           <div class="module-info">
             <div class="module-name">{{ uname }}</div>
           </div>
           <label class="toggle-wrap">
             <input type="checkbox" id="tog-{{ uid }}" data-unit="{{ uid }}" data-parent="{{ gid }}"
-                   {{ 'checked' if settings.get(uid, True) else '' }} disabled
+                   {{ 'checked' if settings.get(uid, False) else '' }}
                    onchange="onToggle(this)">
             <span class="toggle-track"></span>
           </label>
@@ -422,34 +447,6 @@
       <p style="font-size:.7rem;color:var(--muted);font-weight:700;margin-top:14px;text-align:center">
         Unlocked modules appear on students' topic screen immediately
       </p>
-    </div>
-
-    <!-- Difficulty throttle -->
-    <div class="card">
-      <div class="card-title">🎯 Question Difficulty</div>
-      <p style="font-size:.75rem;color:var(--muted);font-weight:700;margin-bottom:13px;line-height:1.6">
-        Cap the hardest questions students can see. Takes effect on the next question.
-      </p>
-      <div class="diff-seg">
-        <button class="diff-seg-btn {% if max_difficulty == 0 %}ds-active-0{% endif %}"
-                onclick="setDifficulty(0)" disabled>
-          🟢 Easy<br>Only
-        </button>
-        <button class="diff-seg-btn {% if max_difficulty == 1 %}ds-active-1{% endif %}"
-                onclick="setDifficulty(1)" disabled>
-          🟡 Easy +<br>Medium
-        </button>
-        <button class="diff-seg-btn {% if max_difficulty == 2 %}ds-active-2{% endif %}"
-                onclick="setDifficulty(2)" disabled>
-          🔴 All<br>Levels
-        </button>
-      </div>
-      <div class="diff-note" id="diffNote">
-        {% if max_difficulty == 0 %}Easy questions only
-        {% elif max_difficulty == 1 %}Questions up through medium difficulty
-        {% else %}Full schedule — easy → medium → hard
-        {% endif %}
-      </div>
     </div>
 
     <!-- Reset all -->
@@ -473,7 +470,7 @@
   <div class="card">
     <div class="card-title" style="display:flex;align-items:center;justify-content:space-between">
       <span>⚔️ Adventurer Roster</span>
-      <span style="font-size:.72rem;color:var(--muted);font-weight:700" id="deleteHint">Unlock to delete students</span>
+      <span style="font-size:.72rem;color:var(--muted);font-weight:700" id="deleteHint">Click ✕ to remove a student</span>
     </div>
     {% if chars %}
     <div style="margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
@@ -536,11 +533,11 @@
           </td>
           <td style="color:var(--muted);font-size:.78rem">{{ c.last_played }}</td>
           <td>
-            <button class="award-btn" id="award-{{ loop.index }}"
+            <button class="award-btn visible" id="award-{{ loop.index }}"
                     onclick="awardXP('{{ c.name }}', this)">⭐ Award</button>
           </td>
           <td>
-            <button class="del-btn" id="del-{{ loop.index }}"
+            <button class="del-btn visible" id="del-{{ loop.index }}"
                     onclick="deleteStudent('{{ c.name }}', this)">✕ Remove</button>
           </td>
         </tr>
@@ -718,8 +715,8 @@ setInterval(() => {
   if (remaining <= 0) location.reload();
 }, 1000);
 
-// ── Unlock panel ──────────────────────────────────────────
-let unlocked = false;
+// ── Lock / Unlock panel ───────────────────────────────────
+let unlocked = true;  // default: open for editing
 
 function doUnlock() {
   unlocked = true;
@@ -731,29 +728,47 @@ function doUnlock() {
   document.getElementById('lockStatus').textContent = '🔓 Unlocked';
   document.getElementById('lockStatus').classList.add('unlocked');
   document.getElementById('unlockBtn').textContent  = '🔒 Lock';
-  document.getElementById('unlockBtn').disabled     = false;
   document.getElementById('deleteHint').textContent = 'Click ✕ to remove a student';
+}
+
+function doLock() {
+  unlocked = false;
+  document.querySelectorAll('.toggle-wrap input').forEach(inp => inp.disabled = true);
+  document.querySelectorAll('.diff-seg-btn').forEach(btn => btn.disabled = true);
+  document.querySelectorAll('.mod-grp-btn').forEach(btn => btn.disabled = true);
+  document.querySelectorAll('.award-btn').forEach(btn => btn.classList.remove('visible'));
+  document.querySelectorAll('.del-btn').forEach(btn => btn.classList.remove('visible'));
+  document.getElementById('lockStatus').textContent = '🔒 Locked';
+  document.getElementById('lockStatus').classList.remove('unlocked');
+  document.getElementById('unlockBtn').textContent  = '🔓 Unlock';
+  document.getElementById('deleteHint').textContent = 'Unlock to delete students';
 }
 
 function unlockPanel() {
   if (unlocked) {
-    // Already unlocked — button is now a lock button
-    sessionStorage.removeItem('teacher_unlocked');
-    location.reload();
-    return;
-  }
-  const pw = prompt('Enter teacher password:');
-  if (pw === 'math') {
-    sessionStorage.setItem('teacher_unlocked', 'true');
-    doUnlock();
-  } else if (pw !== null) {
-    alert('Incorrect password.');
+    // Lock it — require password so students can't tamper
+    const pw = prompt('Enter teacher password to lock:');
+    if (pw === 'math') {
+      sessionStorage.setItem('teacher_locked', 'true');
+      doLock();
+    } else if (pw !== null) {
+      alert('Incorrect password.');
+    }
+  } else {
+    // Unlock it
+    const pw = prompt('Enter teacher password:');
+    if (pw === 'math') {
+      sessionStorage.removeItem('teacher_locked');
+      doUnlock();
+    } else if (pw !== null) {
+      alert('Incorrect password.');
+    }
   }
 }
 
-// Re-unlock automatically if this tab was already unlocked
-if (sessionStorage.getItem('teacher_unlocked') === 'true') {
-  doUnlock();
+// Stay locked across auto-refreshes if the teacher locked it this session
+if (sessionStorage.getItem('teacher_locked') === 'true') {
+  doLock();
 }
 
 // ── Toggle all sub-topics in a unit group ─────────────────

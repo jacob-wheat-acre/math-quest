@@ -1,10 +1,21 @@
-import sqlite3, socket, io, base64, os, json, random
+import sqlite3, socket, io, base64, os, json, random, re
 from datetime import date, timedelta
 from flask import Flask, render_template, request, jsonify, redirect
 
 app  = Flask(__name__)
-DB   = os.path.join(os.path.dirname(__file__), 'scores.db')
 PORT = 5001
+
+# Store the database in the OS-appropriate user data folder
+import platform as _platform
+_sys = _platform.system()
+if _sys == 'Windows':
+    _DATA_DIR = os.path.join(os.environ.get('APPDATA', os.path.expanduser('~')), 'MathQuest')
+elif _sys == 'Darwin':
+    _DATA_DIR = os.path.expanduser('~/Library/Application Support/MathQuest')
+else:
+    _DATA_DIR = os.path.expanduser('~/.local/share/MathQuest')
+os.makedirs(_DATA_DIR, exist_ok=True)
+DB = os.path.join(_DATA_DIR, 'scores.db')
 
 # ── Item catalog ─────────────────────────────────────────────
 ITEMS = {
@@ -36,7 +47,7 @@ ITEMS = {
 BY_RARITY = {r: [k for k, v in ITEMS.items() if v['rarity'] == r]
              for r in ['common', 'uncommon', 'rare', 'legendary']}
 
-LEVEL_THRESHOLDS = [0, 300, 700, 1300, 2100, 3100, 4300, 5700, 7300, 9200, 11500, 14500]
+LEVEL_THRESHOLDS = [0, 900, 2100, 3900, 6300, 9300, 12900, 17100, 21900, 27600, 34500, 43500]
 
 # All valid IM unit IDs
 IM_UNITS = [f'u{i}' for i in range(1, 9)]
@@ -114,9 +125,10 @@ def init_db():
             'ALTER TABLE characters ADD COLUMN week_xp      INTEGER DEFAULT 0',
             'ALTER TABLE characters ADD COLUMN last_week_xp INTEGER DEFAULT 0',
             "ALTER TABLE characters ADD COLUMN unit_xp      TEXT DEFAULT '{}'",
-            "ALTER TABLE characters ADD COLUMN cosmetics    TEXT DEFAULT '{}'",
-            'ALTER TABLE characters ADD COLUMN rounds_en    INTEGER DEFAULT 0',
-            'ALTER TABLE characters ADD COLUMN rounds_es    INTEGER DEFAULT 0',
+            "ALTER TABLE characters ADD COLUMN cosmetics     TEXT DEFAULT '{}'",
+            'ALTER TABLE characters ADD COLUMN rounds_en     INTEGER DEFAULT 0',
+            'ALTER TABLE characters ADD COLUMN rounds_es     INTEGER DEFAULT 0',
+            "ALTER TABLE characters ADD COLUMN unit_rounds   TEXT DEFAULT '{}'",
         ]:
             try:
                 c.execute(col_sql)
@@ -153,6 +165,13 @@ def init_db():
             c.execute('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', (uid, '1'))
         c.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('max_difficulty', '2')")
         c.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('week_start', ?)", (this_monday(),))
+        # Migrate: recalculate all stored levels in case LEVEL_THRESHOLDS changed
+        try:
+            char_rows = c.execute('SELECT name, xp FROM characters').fetchall()
+            for cname, cxp in char_rows:
+                c.execute('UPDATE characters SET level=? WHERE name=?', (calc_level(cxp), cname))
+        except Exception:
+            pass
 
 # ── Game routes ───────────────────────────────────────────────
 @app.route('/')
@@ -176,7 +195,8 @@ def teacher_toggle():
     d       = request.get_json(force=True)
     unit_id = str(d.get('unit', ''))
     enabled = bool(d.get('enabled', True))
-    if unit_id not in set(IM_UNITS):
+    # Accept both top-level IDs (u1–u9) and sub-module IDs (u1a, u2b, u9z, …)
+    if not re.match(r'^u\d+[a-z]?$', unit_id):
         return jsonify({'ok': False, 'error': 'invalid unit'}), 400
     with sqlite3.connect(DB) as c:
         c.execute('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)',
@@ -232,20 +252,21 @@ def question_result():
 def get_character(name):
     with sqlite3.connect(DB) as c:
         row = c.execute(
-            "SELECT xp, level, items, rounds_played, COALESCE(cosmetics,'{}'), COALESCE(unit_xp,'{}'), COALESCE(week_xp,0) FROM characters WHERE name=?", (name,)
+            "SELECT xp, level, items, rounds_played, COALESCE(cosmetics,'{}'), COALESCE(unit_xp,'{}'), COALESCE(week_xp,0), COALESCE(unit_rounds,'{}') FROM characters WHERE name=?", (name,)
         ).fetchone()
         if not row:
             c.execute('INSERT OR IGNORE INTO characters (name) VALUES (?)', (name,))
             return jsonify({'name': name, 'xp': 0, 'level': 1,
                             'items': [], 'rounds_played': 0, 'new': True,
-                            'cosmetics': {}, 'unit_xp': {}, 'week_xp': 0})
-        xp, level, items_json, rounds, cosmetics_json, unit_xp_json, week_xp = row
+                            'cosmetics': {}, 'unit_xp': {}, 'week_xp': 0, 'unit_rounds': {}})
+        xp, level, items_json, rounds, cosmetics_json, unit_xp_json, week_xp, unit_rounds_json = row
         return jsonify({'name': name, 'xp': xp, 'level': level,
                         'items': json.loads(items_json or '[]'),
                         'rounds_played': rounds, 'new': False,
                         'cosmetics': json.loads(cosmetics_json or '{}'),
                         'unit_xp': json.loads(unit_xp_json or '{}'),
-                        'week_xp': week_xp})
+                        'week_xp': week_xp,
+                        'unit_rounds': json.loads(unit_rounds_json or '{}')})
 
 @app.route('/api/character/<name>/equip', methods=['POST'])
 def equip_cosmetic(name):
@@ -291,23 +312,28 @@ def give_reward(name):
     d         = request.get_json(force=True)
     xp_earned = max(0, int(d.get('xp', 0)))
     new_items = [i for i in d.get('items', []) if i in ITEMS]
-    unit_id   = str(d.get('unit', ''))   # topic played ('u1'–'u8' or 'mix')
+    unit_id   = str(d.get('unit', ''))   # topic played (sub-topic like 'u1a', parent 'u1'–'u9', or 'mix')
     lang      = 'es' if d.get('lang') == 'es' else 'en'
+
+    # Map sub-topic ID (e.g. 'u1a') → parent unit ID (e.g. 'u1') for XP credit
+    _parent = re.match(r'^(u\d+)[a-z]$', unit_id)
+    credit_unit = _parent.group(1) if _parent else unit_id
 
     with sqlite3.connect(DB) as c:
         maybe_reset_week(c)
         row = c.execute(
             'SELECT xp, items, rounds_played, COALESCE(week_xp,0), COALESCE(unit_xp,"{}"), '
-            'COALESCE(rounds_en,0), COALESCE(rounds_es,0) FROM characters WHERE name=?',
+            'COALESCE(rounds_en,0), COALESCE(rounds_es,0), COALESCE(unit_rounds,"{}") FROM characters WHERE name=?',
             (name,)
         ).fetchone()
         if row:
-            old_xp, items_json, old_rounds, old_week_xp, unit_xp_json, old_rounds_en, old_rounds_es = row
-            old_items = json.loads(items_json or '[]')
-            unit_xp   = json.loads(unit_xp_json or '{}')
+            old_xp, items_json, old_rounds, old_week_xp, unit_xp_json, old_rounds_en, old_rounds_es, unit_rounds_json = row
+            old_items   = json.loads(items_json or '[]')
+            unit_xp     = json.loads(unit_xp_json or '{}')
+            unit_rounds = json.loads(unit_rounds_json or '{}')
         else:
             old_xp, old_items, old_rounds, old_week_xp, unit_xp = 0, [], 0, 0, {}
-            old_rounds_en, old_rounds_es = 0, 0
+            old_rounds_en, old_rounds_es, unit_rounds = 0, 0, {}
 
         total_xp    = old_xp + xp_earned
         new_level   = calc_level(total_xp)
@@ -317,22 +343,25 @@ def give_reward(name):
         new_rounds_en = old_rounds_en + (1 if lang == 'en' else 0)
         new_rounds_es = old_rounds_es + (1 if lang == 'es' else 0)
 
-        if unit_id in IM_UNIT_META:          # skip 'mix' — no single unit to credit
-            unit_xp[unit_id] = unit_xp.get(unit_id, 0) + xp_earned
+        if credit_unit in IM_UNIT_META:      # skip 'mix' — no single unit to credit
+            unit_xp[credit_unit]     = unit_xp.get(credit_unit, 0) + xp_earned
+            unit_rounds[credit_unit] = unit_rounds.get(credit_unit, 0) + 1
 
         c.execute('''
             INSERT INTO characters (name, xp, level, items, rounds_played, week_xp, unit_xp,
-                                    rounds_en, rounds_es, last_played)
-            VALUES (?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
+                                    rounds_en, rounds_es, unit_rounds, last_played)
+            VALUES (?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
             ON CONFLICT(name) DO UPDATE SET
                 xp=excluded.xp, level=excluded.level, items=excluded.items,
                 rounds_played=excluded.rounds_played, week_xp=excluded.week_xp,
                 unit_xp=excluded.unit_xp, rounds_en=excluded.rounds_en,
-                rounds_es=excluded.rounds_es, last_played=CURRENT_TIMESTAMP
+                rounds_es=excluded.rounds_es, unit_rounds=excluded.unit_rounds,
+                last_played=CURRENT_TIMESTAMP
         ''', (name, total_xp, new_level, json.dumps(all_items), new_rounds,
-              new_week_xp, json.dumps(unit_xp), new_rounds_en, new_rounds_es))
+              new_week_xp, json.dumps(unit_xp), new_rounds_en, new_rounds_es, json.dumps(unit_rounds)))
 
-    return jsonify({'xp': total_xp, 'level': new_level, 'items': all_items})
+    return jsonify({'xp': total_xp, 'level': new_level, 'items': all_items,
+                    'unit_xp': unit_xp, 'unit_rounds': unit_rounds})
 
 @app.route('/api/guild')
 def api_guild():
@@ -445,7 +474,7 @@ def teacher():
         ).fetchall()
         total_rounds = c.execute('SELECT COALESCE(SUM(rounds_played),0) FROM characters').fetchone()[0]
         char_count   = c.execute('SELECT COUNT(*) FROM characters').fetchone()[0]
-        max_level    = c.execute('SELECT COALESCE(MAX(level),1) FROM characters').fetchone()[0]
+        max_level    = max((calc_level(r[0]) for r in c.execute('SELECT xp FROM characters').fetchall()), default=1)
         settings_rows = c.execute(
             "SELECT key, value FROM settings WHERE key LIKE 'u%' OR key='max_difficulty' ORDER BY key"
         ).fetchall()
@@ -456,7 +485,7 @@ def teacher():
             'SELECT name, unit_id, difficulty, attempts, misses FROM student_unit_stats'
         ).fetchall()
 
-    chars    = [{'name': r[0], 'xp': r[1], 'level': r[2],
+    chars    = [{'name': r[0], 'xp': r[1], 'level': calc_level(r[1]),  # always derive from XP
                  'item_count': len(json.loads(r[3] or '[]')),
                  'rounds': r[4], 'last_played': (r[5] or '')[:10],
                  'rounds_en': r[6], 'rounds_es': r[7]}

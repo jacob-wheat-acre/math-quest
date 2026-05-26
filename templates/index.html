@@ -145,8 +145,14 @@
     .answers-grid { display:grid; grid-template-columns:1fr 1fr; gap:11px; width:100%; }
     .ans-btn { background:var(--card); border:2px solid rgba(255,255,255,.1); border-radius:var(--radius);
                padding:18px 12px; color:var(--text); font-family:'Fredoka One',cursive; font-size:1.1rem;
-               cursor:pointer; transition:transform .15s; text-align:center; line-height:1.2; }
+               cursor:pointer; transition:transform .15s; text-align:center; line-height:1.2;
+               -webkit-tap-highlight-color:transparent; touch-action:manipulation; outline:none; }
+    .ans-btn:focus { outline:none; }
     .ans-btn:hover:not(:disabled) { transform:translateY(-3px); border-color:rgba(255,255,255,.35); background:var(--card2); }
+    /* Disable sticky hover on touch-only devices (hover stays after tap on iOS/Android) */
+    @media (hover: none) {
+      .ans-btn:hover:not(:disabled) { transform:none; border-color:rgba(255,255,255,.1); background:var(--card); }
+    }
     .ans-btn:disabled { cursor:default; }
     .ans-btn.correct { background:rgba(74,222,128,.18); border-color:#4ade80!important; animation:correctPop .4s ease; }
     .ans-btn.wrong   { background:rgba(239,68,68,.18);  border-color:#ef4444!important; animation:wrongShake .4s ease; }
@@ -260,9 +266,8 @@
     .mp-unit-num { font-size:.58rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
     .mp-unit-name{ font-size:.8rem; font-weight:800; flex:1; }
     .mp-unit-links{ display:flex; gap:6px; }
-    .mp-unit-xp { font-size:.6rem; font-weight:800; color:var(--muted); text-align:right; margin-top:3px; }
-    .mp-unit-bar { width:100%; height:4px; background:rgba(255,255,255,.08); border-radius:100px; margin-top:4px; overflow:hidden; }
-    .mp-unit-fill{ height:100%; border-radius:100px; transition:width .4s ease; }
+    .mp-unit-stats { display:flex; gap:14px; margin-top:4px; }
+    .mp-unit-stat  { font-size:.62rem; font-weight:800; color:var(--muted); }
 
     /* ═══ SCREEN 8: WARDROBE ════════════════════════════════ */
     .wardrobe-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:12px; width:100%; padding-bottom:8px; }
@@ -315,9 +320,24 @@
 <div class="screen active" id="startScreen">
   <div class="logo">Math Quest</div>
   <p class="tagline" data-i18n="tagline">⚔️ Your adventure awaits ⚔️</p>
-  <div class="name-form">
+
+  <!-- ── Returning adventurer card (shown when localStorage has a name) ── -->
+  <div id="savedAdventurerBox" style="display:none;width:100%;max-width:340px;margin-bottom:12px">
+    <div style="background:var(--card);border:2px solid rgba(168,85,247,.5);border-radius:var(--radius);padding:20px;text-align:center">
+      <div style="font-size:.65rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin-bottom:8px"
+           data-i18n="welcome_back_short">Welcome back!</div>
+      <div id="savedNameDisplay" style="font-family:'Fredoka One',cursive;font-size:1.7rem;color:var(--accent);margin-bottom:16px"></div>
+      <button class="btn btn-amber" style="width:100%;margin-bottom:10px" onclick="continueQuest()" data-i18n="continue_btn">Continue! →</button>
+      <button onclick="showNewAdventurer()"
+        style="background:none;border:none;color:var(--muted);font-size:.74rem;font-weight:700;cursor:pointer;font-family:'Nunito',sans-serif;text-decoration:underline;-webkit-tap-highlight-color:transparent"
+        data-i18n="not_me_switch">Not me — switch adventurer</button>
+    </div>
+  </div>
+
+  <!-- ── New adventurer form (hidden for returning students) ── -->
+  <div id="newAdventurerForm" class="name-form">
     <label for="playerName" data-i18n="name_label">Adventurer name:</label>
-    <input type="text" id="playerName" data-i18n-ph="name_ph" placeholder="Enter your name…" maxlength="20" autocomplete="off">
+    <input type="text" id="playerName" data-i18n-ph="name_ph" placeholder="Enter your name…" maxlength="20" autocomplete="off" autocapitalize="words">
     <button class="btn btn-amber" onclick="beginQuest()" data-i18n="begin_btn">Begin Your Quest! 🔥</button>
     <button class="btn btn-ghost" onclick="showGuild()" data-i18n="guild_btn">🏰 The Guild Hall</button>
   </div>
@@ -360,6 +380,9 @@
       Loading modules…
     </div>
   </div>
+  <button class="btn btn-ghost btn-sm" style="margin-top:18px;width:100%"
+          onclick="showScreen('characterScreen');renderCharacterScreen(false)"
+          data-i18n="btn_back">← Back</button>
 </div>
 
 <!-- ══ 4: GAME ════════════════════════════════════════════════ -->
@@ -396,6 +419,7 @@
   <div class="found-label" id="foundLabel" style="display:none" data-i18n="found_label">🎒 You found:</div>
   <div class="reward-items" id="rewardItems"></div>
   <div class="reward-btns">
+    <button class="btn btn-ghost btn-sm" onclick="showScreen('characterScreen');renderCharacterScreen(false)" data-i18n="btn_home">🏠 Home</button>
     <button class="btn btn-ghost btn-sm" onclick="showGuild()" data-i18n="btn_guild">🏰 Guild</button>
     <button class="btn btn-ghost btn-sm" onclick="showScreen('inventoryScreen');renderInventory()" data-i18n="btn_bag">🎒 Bag</button>
     <button class="btn btn-amber" onclick="goToTopics()" data-i18n="btn_play_again">Play Again!</button>
@@ -439,13 +463,9 @@
   </div>
 
   <div style="display:flex;gap:12px;width:100%">
-    <button class="btn btn-ghost" style="flex:1" onclick="showScreen('startScreen')" data-i18n="btn_home">← Home</button>
+    <button class="btn btn-ghost" style="flex:1" onclick="showScreen('characterScreen');renderCharacterScreen(false)" data-i18n="btn_home">← Home</button>
     <button class="btn btn-amber" style="flex:1" onclick="goToTopics()" data-i18n="btn_play">Play! →</button>
   </div>
-  <button onclick="window.open('/teacher','_blank')" data-i18n="teacher_link"
-    style="margin-top:14px;font-size:.76rem;color:var(--muted);cursor:pointer;background:none;border:none;font-family:'Nunito',sans-serif;font-weight:700;text-decoration:underline">
-    👩‍🏫 Teacher Dashboard →
-  </button>
 </div>
 
 <!-- Item power-up modal (bottom sheet) -->
@@ -491,10 +511,7 @@
       <div class="mp-lvl" id="mpLvl">Level 1</div>
     </div>
   </div>
-  <div style="width:100%;margin:-4px 0 4px">
-    <div class="xp-track"><div class="xp-fill" id="mpXpBar" style="width:0%"></div></div>
-    <div class="xp-label" id="mpXpLabel" style="text-align:right;margin-top:4px;font-size:.7rem">0 / 900 XP</div>
-  </div>
+  <div id="mpXpLabel" style="font-size:.72rem;font-weight:800;color:var(--muted);text-align:center;margin:-2px 0 6px">0 XP total</div>
 
   <!-- Quick stats -->
   <div class="mp-stats">
@@ -540,6 +557,9 @@ const STRINGS = {
     name_ph:'Enter your name…',
     begin_btn:'Begin Your Quest! 🔥',
     guild_btn:'🏰 The Guild Hall',
+    welcome_back_short:'Welcome back!',
+    continue_btn:'Continue! →',
+    not_me_switch:'Not me — switch adventurer',
     // Character
     welcome_new:'Your adventure begins!',
     welcome_back:'Welcome back, {name}!',
@@ -639,7 +659,7 @@ const STRINGS = {
     mp_xp_bar:'{xp} / {next} XP',
     mp_not_practiced:'Not practiced yet — tap a link to study!',
     mp_unit_locked:'Unit not yet unlocked',
-    mp_xp_earned:'{xp} XP earned',
+    mp_xp_earned:'⭐ {xp} XP earned',
     // Difficulty labels
     diff_0:'🟢 Easy', diff_1:'🟡 Medium', diff_2:'🔴 Hard',
     // Shield flashes & bonus toast
@@ -654,6 +674,9 @@ const STRINGS = {
     name_ph:'Escribe tu nombre…',
     begin_btn:'¡Comienza tu Aventura! 🔥',
     guild_btn:'🏰 El Salón del Gremio',
+    welcome_back_short:'¡Bienvenido de nuevo!',
+    continue_btn:'¡Continuar! →',
+    not_me_switch:'No soy yo — cambiar aventurero',
     // Character
     welcome_new:'¡Tu aventura comienza!',
     welcome_back:'¡Bienvenido de nuevo, {name}!',
@@ -753,7 +776,7 @@ const STRINGS = {
     mp_xp_bar:'{xp} / {next} XP',
     mp_not_practiced:'¡Aún no practicado — toca un enlace para estudiar!',
     mp_unit_locked:'Unidad aún no desbloqueada',
-    mp_xp_earned:'{xp} XP ganados',
+    mp_xp_earned:'⭐ {xp} XP ganados',
     // Difficulty labels
     diff_0:'🟢 Fácil', diff_1:'🟡 Medio', diff_2:'🔴 Difícil',
     // Shield flashes & bonus toast
@@ -1016,7 +1039,7 @@ const ITEM_POWERS = {
   silver_crown:   {label:'+100 Bonus XP',       label_es:'+100 XP Extra',             desc:'+100 XP bonus added at round end',                          desc_es:'+100 XP de bono al final de la ronda'},
   steel_sword:    {label:'Relentless',          label_es:'Implacable',                desc:'Every correct answer always triggers at least 2× streak bonus', desc_es:'Cada respuesta correcta activa al menos bono de racha 2×'},
   magic_gem:      {label:'+30 per Correct',     label_es:'+30 por Correcta',          desc:'+30 XP for every correct answer this round',                desc_es:'+30 XP por cada respuesta correcta esta ronda'},
-  treasure_map:   {label:'Any Topic',           label_es:'Cualquier Tema',            desc:'Questions come from any of the 8 units, not just your pick', desc_es:'Las preguntas vienen de cualquier unidad, no solo la tuya'},
+  treasure_map:   {label:'Free Roam',           label_es:'Explorar Libre',            desc:'Pick ANY unit on the next topic screen — even locked ones!', desc_es:'¡Elige CUALQUIER unidad en la siguiente pantalla — incluso las bloqueadas!'},
   iron_armor:     {label:'Unbreakable Streak',  label_es:'Racha Inquebrantable',      desc:"Streak can't break and starts at 1",                        desc_es:'La racha no puede romperse y empieza en 1'},
   dragon_scale:   {label:'3× XP',             label_es:'3× XP',                     desc:'Triple XP multiplier for the entire round',                 desc_es:'Multiplicador triple de XP para toda la ronda'},
   star_fragment:  {label:'+500 XP',            label_es:'+500 XP',                   desc:'+500 bonus XP added at round end',                          desc_es:'+500 XP de bono al final de la ronda'},
@@ -1032,7 +1055,7 @@ let enabledUnits  = [];   // unit IDs available in this session
 let maxDifficulty = 2;    // 0=easy only, 1=up to medium, 2=all (teacher-controlled)
 let session       = {topic:'',streak:0,maxStreak:0,qIndex:0,correct:0,xpEarned:0,newItems:[]};
 let currentQ      = null, answered = false;
-let equippedItem  = null; // item key staged for next round (not yet consumed)
+let equippedItem  = null; // {key, idx} staged for next round (not yet consumed); null = none
 let powerup       = {};   // active effects during a round
 
 // ═══════════════════════════════════════════
@@ -1060,7 +1083,7 @@ function getNextXp(xp){ for(const l of LEVELS) if(xp<l.xp) return l.xp; return n
 // ═══════════════════════════════════════════
 async function fetchSettings(){
   try{ const r=await fetch('/api/settings'); return await r.json(); }
-  catch{ return Object.fromEntries(IM_UNITS.map(u=>[u.id,true])); }
+  catch{ return Object.fromEntries(IM_UNITS.map(u=>[u.id,false])); }
 }
 async function loadCharacter(name){
   try{ const r=await fetch(`/api/character/${encodeURIComponent(name)}`); return await r.json(); }
@@ -1116,7 +1139,40 @@ function notYou(){
   applyCosmetics({});
   document.getElementById('playerName').value='';
   document.getElementById('notYouBtn').style.display='none';
+  // Show start screen in "new adventurer" mode
+  document.getElementById('savedAdventurerBox').style.display='none';
+  document.getElementById('newAdventurerForm').style.display='';
   showScreen('startScreen');
+}
+
+// ── Continue as saved adventurer (one-tap return) ─────────────
+async function continueQuest(){
+  const saved = localStorage.getItem('mq_name');
+  if(!saved){ showNewAdventurer(); return; }
+  // If already loaded in memory, just navigate
+  if(character.name === saved){
+    renderCharacterScreen(false);
+    document.getElementById('notYouBtn').style.display='block';
+    showScreen('characterScreen');
+    return;
+  }
+  // Load from server
+  const data = await loadCharacter(saved);
+  character  = {...data, name:saved};
+  applyCosmetics(character.cosmetics);
+  localStorage.setItem('mq_name', saved);
+  renderCharacterScreen(false);
+  document.getElementById('notYouBtn').style.display='block';
+  showScreen('characterScreen');
+}
+
+// ── Show the new-adventurer name-entry form ───────────────────
+function showNewAdventurer(){
+  localStorage.removeItem('mq_name');
+  document.getElementById('savedAdventurerBox').style.display='none';
+  document.getElementById('newAdventurerForm').style.display='';
+  document.getElementById('playerName').value='';
+  document.getElementById('playerName').focus();
 }
 
 function renderCharacterScreen(isNew){
@@ -1132,8 +1188,8 @@ function renderCharacterScreen(isNew){
   document.getElementById('topicSub').textContent       = t('topic_sub',{name:character.name});
   // Power-up badge
   const puBadge=document.getElementById('charPowerupBadge');
-  if(equippedItem && ITEMS[equippedItem]){
-    const it=ITEMS[equippedItem], pw=ITEM_POWERS[equippedItem];
+  if(equippedItem && ITEMS[equippedItem.key]){
+    const it=ITEMS[equippedItem.key], pw=ITEM_POWERS[equippedItem.key];
     const label = lang==='es' ? (pw?.label_es||pw?.label||it.name) : (pw?.label||it.name);
     document.getElementById('charPowerupText').textContent=`${it.emoji} ${label}${t('powerup_ready_sfx')}`;
     puBadge.style.display='flex';
@@ -1149,13 +1205,21 @@ function renderCharacterScreen(isNew){
 // TOPIC SCREEN — dynamic from settings
 // ═══════════════════════════════════════════
 async function renderTopicScreen(){
-  const settings = await fetchSettings();
-  enabledUnits   = IM_UNITS.filter(u => settings[u.id] !== false).map(u=>u.id);
-  maxDifficulty  = settings.max_difficulty ?? 2;
-  const grid     = document.getElementById('topicsGrid');
-  grid.innerHTML = '';
+  const settings     = await fetchSettings();
+  const mapOverride  = equippedItem?.key === 'treasure_map';
+  enabledUnits       = mapOverride
+    ? IM_UNITS.map(u => u.id)                              // all units unlocked by the map
+    : IM_UNITS.filter(u => settings[u.id] === true).map(u => u.id);
+  maxDifficulty      = settings.max_difficulty ?? 2;
+  const grid         = document.getElementById('topicsGrid');
+  grid.innerHTML     = '';
 
-  if(!enabledUnits.length){
+  if(mapOverride){
+    const banner = document.createElement('div');
+    banner.style.cssText = 'grid-column:1/-1;text-align:center;padding:10px 14px;border-radius:var(--radius);background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.35);font-size:.8rem;font-weight:800;color:#fbbf24;margin-bottom:2px';
+    banner.textContent   = '🗺️ Treasure Map — pick any unit!';
+    grid.appendChild(banner);
+  } else if(!enabledUnits.length){
     grid.innerHTML=`<div class="no-modules">${t('topic_locked').replace('\n','<br>')}</div>`;
     return;
   }
@@ -2732,8 +2796,10 @@ const GENERATORS = {
 };
 
 function genQ(topicId, diff){
-  const uid = powerup.anyTopic ? pick(IM_UNITS.map(u=>u.id))
-            : topicId==='mix'  ? pick(enabledUnits)
+  // anyTopic (treasure map) now expands the topic *select* screen so the student
+  // actively chose from all units — honour that choice; only randomise for 'mix'.
+  const uid = topicId === 'mix'
+            ? pick(powerup.anyTopic ? IM_UNITS.map(u=>u.id) : enabledUnits)
             : topicId;
   let q = GENERATORS[uid][diff]();
   if(!q.choices.includes(q.answer)) q.choices[0]=q.answer;
@@ -2781,12 +2847,19 @@ function activatePowerup(key){
 
 function selectTopic(topic){
   // Consume equipped item
-  const key = equippedItem;
+  const equipped = equippedItem;
   equippedItem = null;
+  const key = equipped?.key;
   activatePowerup(key);
   if(key){
-    const idx = character.items.indexOf(key);
-    if(idx !== -1) character.items.splice(idx, 1);
+    // Remove the specific slot that was equipped (not just the first occurrence of that key)
+    const slotIdx = equipped.idx;
+    if(slotIdx != null && character.items[slotIdx] === key){
+      character.items.splice(slotIdx, 1);
+    } else {
+      const fallback = character.items.indexOf(key);
+      if(fallback !== -1) character.items.splice(fallback, 1);
+    }
     fetch(`/api/character/${encodeURIComponent(character.name)}/use_item`,{
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({key})
@@ -2843,6 +2916,8 @@ function loadQ(){
 function checkAns(choice,btn,diff){
   if(answered) return;
   answered=true;
+  // Release focus immediately so mobile browsers don't show a lingering focus/tap highlight
+  btn.blur();
   const isRight=choice===currentQ.answer;
   document.querySelectorAll('.ans-btn').forEach(b=>{
     b.disabled=true;
@@ -2932,7 +3007,7 @@ async function finishRound(){
   powerup = {};  // clear effects after round
   session.prevLevel=getLevelInfo(character.xp).level;
   const saved=await saveReward(session.xpEarned,session.newItems,session.topic);
-  if(saved){ character.xp=saved.xp; character.level=saved.level; character.items=saved.items; character.rounds_played++; }
+  if(saved){ character.xp=saved.xp; character.level=saved.level; character.items=saved.items; character.rounds_played++; if(saved.unit_xp) character.unit_xp=saved.unit_xp; if(saved.unit_rounds) character.unit_rounds=saved.unit_rounds; }
   else { character.xp+=session.xpEarned; character.items=[...character.items,...session.newItems]; character.rounds_played++; character.level=getLevelInfo(character.xp).level; }
   renderRewardScreen(session.prevLevel);
   showScreen('rewardScreen');
@@ -2977,8 +3052,8 @@ function renderInventory(){
   content.innerHTML='';
 
   // Show equipped power-up slot at top
-  if(equippedItem && ITEMS[equippedItem]){
-    const item=ITEMS[equippedItem], power=ITEM_POWERS[equippedItem];
+  if(equippedItem && ITEMS[equippedItem.key]){
+    const item=ITEMS[equippedItem.key], power=ITEM_POWERS[equippedItem.key];
     const slotTitle=document.createElement('div'); slotTitle.className='inv-section-title';
     slotTitle.textContent=t('powerup_title');
     content.appendChild(slotTitle);
@@ -3007,14 +3082,18 @@ function renderInventory(){
 
   if(!character.items.length){ content.innerHTML+=`<div class="inv-empty" style="margin-top:20px">${t('bag_empty').replace('\n','<br>')}</div>`; return; }
   const order=['legendary','rare','uncommon','common'], byR={};
-  for(const k of character.items){ const r=ITEMS[k]?.rarity||'common'; (byR[r]=byR[r]||[]).push(k); }
+  // Track each item with its original index so equip state is per-slot, not per-type
+  for(let i=0;i<character.items.length;i++){
+    const k=character.items[i]; const r=ITEMS[k]?.rarity||'common';
+    (byR[r]=byR[r]||[]).push({key:k, idx:i});
+  }
   for(const r of order){
     if(!byR[r]?.length) continue;
     const title=document.createElement('div'); title.className='inv-section-title';
     title.textContent=t(`r_${r}`);
     content.appendChild(title);
     const grid=document.createElement('div'); grid.className='inv-grid';
-    for(const k of byR[r]) grid.appendChild(buildItemCard(k, true));
+    for(const {key:k, idx} of byR[r]) grid.appendChild(buildItemCard(k, true, idx));
     content.appendChild(grid);
   }
 }
@@ -3035,14 +3114,14 @@ async function loadGuild(view='alltime', unit=''){
 function buildUnitPicker(){
   const picker = document.getElementById('unitPicker');
   picker.innerHTML = '';
-  IM_UNITS.forEach(u => {
+  UNIT_GROUPS.forEach(grp => {
     const btn = document.createElement('button');
-    btn.className = 'upick' + (u.id === guildUnit ? ' active' : '');
-    btn.innerHTML = `${u.icon} U${u.num}`;
-    btn.title = lang==='es' ? (u.name_es||u.name) : u.name;
-    btn.style.borderColor = u.id === guildUnit ? u.color : '';
-    btn.style.color       = u.id === guildUnit ? u.color : '';
-    btn.onclick = () => pickGuildUnit(u.id, u.color);
+    btn.className = 'upick' + (grp.id === guildUnit ? ' active' : '');
+    btn.innerHTML = `${grp.icon} ${grp.num}`;
+    btn.title = lang==='es' ? (grp.name_es||grp.name) : grp.name;
+    btn.style.borderColor = grp.id === guildUnit ? grp.color : '';
+    btn.style.color       = grp.id === guildUnit ? grp.color : '';
+    btn.onclick = () => pickGuildUnit(grp.id, grp.color);
     picker.appendChild(btn);
   });
 }
@@ -3050,10 +3129,10 @@ function buildUnitPicker(){
 async function pickGuildUnit(uid, color){
   guildUnit = uid;
   document.querySelectorAll('.upick').forEach((b,i) => {
-    const u = IM_UNITS[i];
-    b.classList.toggle('active', u.id === uid);
-    b.style.borderColor = u.id === uid ? u.color : '';
-    b.style.color       = u.id === uid ? u.color : '';
+    const grp = UNIT_GROUPS[i];
+    b.classList.toggle('active', grp.id === uid);
+    b.style.borderColor = grp.id === uid ? grp.color : '';
+    b.style.color       = grp.id === uid ? grp.color : '';
   });
   await renderGuildList();
 }
@@ -3139,17 +3218,18 @@ async function showGuild(){
 // ═══════════════════════════════════════════
 // UI HELPERS
 // ═══════════════════════════════════════════
-function buildItemCard(key, interactive=false){
+function buildItemCard(key, interactive=false, itemIdx=null){
   const item=ITEMS[key]; if(!item) return document.createElement('div');
   const div=document.createElement('div');
   div.className=`item-card r-${item.rarity}${interactive?' item-card-interactive':''}`;
-  const isEquipped = equippedItem === key;
+  // Equip highlight only when this exact inventory slot is the one staged
+  const isEquipped = itemIdx !== null && equippedItem?.idx === itemIdx;
   if(isEquipped) div.style.cssText='border-color:#f59e0b!important;box-shadow:0 0 14px rgba(245,158,11,.45)';
   const displayName = lang==='es' ? (item.name_es||item.name) : item.name;
   const rarityChip  = t(`rc_${item.rarity}`);
   div.innerHTML=`<div class="ie">${item.emoji}</div><div class="in">${displayName}</div>
     <div class="ir">${rarityChip}</div>${isEquipped?`<div style="font-size:.55rem;font-weight:900;letter-spacing:.08em;color:#f59e0b;text-transform:uppercase;margin-top:1px">${t('equipped_tag')}</div>`:''}`;
-  if(interactive) div.onclick=()=>showItemModal(key);
+  if(interactive) div.onclick=()=>showItemModal(key, itemIdx);
   return div;
 }
 function doConfetti(){
@@ -3171,7 +3251,8 @@ function updateActivePowerupPill(){
   if(!pill) return;
   if(powerup.key && ITEMS[powerup.key]){
     const it=ITEMS[powerup.key], pw=ITEM_POWERS[powerup.key];
-    pill.innerHTML=`${it.emoji} <span>${pw?.label||it.name}</span>`;
+    const pillLabel = lang==='es' ? (pw?.label_es||pw?.label||it.name) : (pw?.label||it.name);
+    pill.innerHTML=`${it.emoji} <span>${pillLabel}</span>`;
     pill.style.display='flex';
   } else { pill.style.display='none'; }
 }
@@ -3239,7 +3320,7 @@ function showEquipToast(key){
 }
 
 // ── Item modal ──────────────────────────────────────────────
-function showItemModal(key){
+function showItemModal(key, itemIdx=null){
   const item=ITEMS[key], power=ITEM_POWERS[key]; if(!item) return;
   const modal=document.getElementById('itemModal');
   document.getElementById('modalEmoji').textContent  = item.emoji;
@@ -3258,26 +3339,27 @@ function showItemModal(key){
   }
   const equipBtn=document.getElementById('modalEquipBtn');
   const alreadyMsg=document.getElementById('modalAlreadyMsg');
-  if(equippedItem===key){
+  // "Already equipped" only when this exact inventory slot is staged
+  if(equippedItem && equippedItem.idx === itemIdx && itemIdx !== null){
     alreadyMsg.textContent=t('modal_already'); alreadyMsg.style.display='block';
     equipBtn.style.display='none';
   } else if(equippedItem){
-    const old=ITEMS[equippedItem];
+    const old=ITEMS[equippedItem.key];
     const oldName = lang==='es' ? (old?.name_es||old?.name||'Item') : (old?.name||'Item');
     alreadyMsg.textContent=t('modal_replacing',{emoji:old?.emoji||'⚡',name:oldName}); alreadyMsg.style.display='block';
-    equipBtn.innerHTML=t('modal_replace'); equipBtn.style.display='flex'; equipBtn.onclick=()=>confirmEquipPowerup(key);
+    equipBtn.innerHTML=t('modal_replace'); equipBtn.style.display='flex'; equipBtn.onclick=()=>confirmEquipPowerup(key, itemIdx);
   } else {
     alreadyMsg.style.display='none';
-    equipBtn.innerHTML=t('modal_equip'); equipBtn.style.display='flex'; equipBtn.onclick=()=>confirmEquipPowerup(key);
+    equipBtn.innerHTML=t('modal_equip'); equipBtn.style.display='flex'; equipBtn.onclick=()=>confirmEquipPowerup(key, itemIdx);
   }
   modal.style.display='flex';
 }
 
 function closeItemModal(){ document.getElementById('itemModal').style.display='none'; }
 
-function confirmEquipPowerup(key){
+function confirmEquipPowerup(key, itemIdx=null){
   closeItemModal();
-  equippedItem=key;
+  equippedItem = {key, idx: itemIdx};
   renderCharacterScreen(false);
   renderInventory();
   showEquipToast(key);
@@ -3294,9 +3376,6 @@ function unequipPowerup(){
 // ═══════════════════════════════════════════
 async function showPlayerScreen(){
   const settings = await fetchSettings();
-  const enabledParents = new Set(
-    IM_UNITS.filter(u => settings[u.id] !== false).map(u => u.parent)
-  );
 
   // Hero
   const lv     = getLevelInfo(character.xp);
@@ -3307,11 +3386,8 @@ async function showPlayerScreen(){
   document.getElementById('mpTitle').textContent  = levelTitle(lv);
   document.getElementById('mpLvl').textContent    = t('level_label',{n:lv.level});
 
-  const pct = nextXp ? Math.min(100, Math.round((character.xp - lv.xp) / (nextXp - lv.xp) * 100)) : 100;
-  document.getElementById('mpXpBar').style.width   = pct + '%';
-  document.getElementById('mpXpLabel').textContent = nextXp
-    ? t('mp_xp_bar',{xp:character.xp.toLocaleString(),next:nextXp.toLocaleString()})
-    : t('mp_max_level',{xp:character.xp.toLocaleString()});
+  document.getElementById('mpXpLabel').textContent =
+    character.xp.toLocaleString() + ' XP total';
 
   // Stats
   document.getElementById('mpRounds').textContent  = character.rounds_played ?? 0;
@@ -3319,22 +3395,21 @@ async function showPlayerScreen(){
   document.getElementById('mpWeekXp').textContent  = (character.week_xp ?? 0).toLocaleString();
 
   // Units
-  const unitXp  = character.unit_xp || {};
-  const box     = document.getElementById('mpUnits');
-  box.innerHTML = '';
+  const unitXp     = character.unit_xp     || {};
+  const unitRounds = character.unit_rounds  || {};
+  const box        = document.getElementById('mpUnits');
+  box.innerHTML    = '';
   UNIT_GROUPS.forEach(grp => {
     const xp      = unitXp[grp.id] || 0;
-    // sum sub-topic xp contributions for this parent group too
+    // sum any sub-topic xp keyed under sub-unit IDs too
     const subXp   = IM_UNITS.filter(u=>u.parent===grp.id)
                              .reduce((s,u)=>(unitXp[u.id]||0)+s, 0);
-    const totalXp = xp + subXp;
-    const barPct  = Math.min(100, Math.round(totalXp / 5 )); // 500 XP = full bar
-    const hasData = totalXp > 0;
-    const active  = enabledParents.has(grp.id);
+    const totalXp  = xp + subXp;
+    const quests   = unitRounds[grp.id] || 0;
+    const hasData  = totalXp > 0 || quests > 0;
 
     const div = document.createElement('div');
     div.className = 'mp-unit';
-    div.style.opacity = active ? '1' : '.55';
     div.innerHTML = `
       <div class="mp-unit-top">
         <span class="mp-unit-icon">${grp.icon}</span>
@@ -3345,10 +3420,13 @@ async function showPlayerScreen(){
           <a class="im-link" href="${grp.es}" target="_blank" rel="noopener">🌐 ES</a>
         </span>
       </div>
-      ${hasData ? `
-      <div class="mp-unit-bar"><div class="mp-unit-fill" style="width:${barPct}%;background:${grp.color}"></div></div>
-      <div class="mp-unit-xp">${t('mp_xp_earned',{xp:totalXp.toLocaleString()})}</div>` : `
-      <div class="mp-unit-xp" style="color:var(--muted)">${active ? t('mp_not_practiced') : t('mp_unit_locked')}</div>`}`;
+      ${hasData
+        ? `<div class="mp-unit-stats">
+             <span class="mp-unit-stat" style="color:${grp.color}">⭐ ${totalXp.toLocaleString()} XP</span>
+             <span class="mp-unit-stat">🗺️ ${quests} ${quests===1?'quest':'quests'}</span>
+           </div>`
+        : `<div class="mp-unit-stats"><span class="mp-unit-stat">${t('mp_not_practiced')}</span></div>`
+      }`;
     box.appendChild(div);
   });
 
@@ -3465,6 +3543,14 @@ async function equipItem(type, id){
 (async()=>{
   const saved = localStorage.getItem('mq_name');
   if(!saved) return;
+
+  // Immediately show the "Welcome back" card — no waiting for network.
+  // This means returning students NEVER see an empty name input.
+  document.getElementById('savedNameDisplay').textContent = saved;
+  document.getElementById('savedAdventurerBox').style.display = 'block';
+  document.getElementById('newAdventurerForm').style.display  = 'none';
+
+  // Try to advance straight to the character screen
   const data = await loadCharacter(saved);
   character  = {...data, name: saved};
   applyCosmetics(character.cosmetics);
