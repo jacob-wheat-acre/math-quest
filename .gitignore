@@ -1,0 +1,24 @@
+# Student data — keep locally, don't share on GitHub
+scores.db
+scores.db-shm
+scores.db-wal
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.env
+venv/
+.venv/
+
+# Mac
+.DS_Store
+.AppleDouble
+
+# Claude Code
+.claude/
+
+# Editor
+.vscode/
+.idea/
+*.swp

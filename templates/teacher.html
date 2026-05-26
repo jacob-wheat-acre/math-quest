@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Math Quest — Teacher Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#0d0c1d; --card:#1e1d38; --card2:#252448; --card3:#2d2b50;
+      --text:#f0eeff; --muted:#7b78a8;
+      --amber:#f59e0b; --green:#4ade80; --red:#f87171; --purple:#a855f7; --blue:#60a5fa;
+      --radius:14px; --radius-lg:22px;
+    }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:'Nunito',sans-serif; background:var(--bg); color:var(--text);
+           min-height:100vh; padding:28px 24px;
+           background-image:
+             radial-gradient(ellipse at 10% 10%,rgba(168,85,247,.1) 0%,transparent 50%),
+             radial-gradient(ellipse at 90% 90%,rgba(245,158,11,.07) 0%,transparent 50%); }
+
+    /* ── Header ── */
+    header { display:flex; align-items:center; justify-content:space-between; margin-bottom:24px; flex-wrap:wrap; gap:12px; }
+    .logo-small { font-family:'Fredoka One',cursive; font-size:1.6rem;
+                  background:linear-gradient(135deg,#ff6b35,#a855f7,#00d4aa);
+                  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+    .header-sub { color:var(--muted); font-weight:700; font-size:.8rem; letter-spacing:.1em; text-transform:uppercase; }
+    .auto-badge { font-size:.72rem; font-weight:800; color:var(--green);
+                  background:rgba(74,222,128,.12); border:1px solid rgba(74,222,128,.3);
+                  border-radius:100px; padding:5px 12px; }
+
+    /* ── Flash ── */
+    .flash { padding:12px 20px; border-radius:var(--radius); margin-bottom:18px; font-weight:700; font-size:.9rem; }
+    .flash-ok  { background:rgba(74,222,128,.15); border:1px solid rgba(74,222,128,.4);  color:var(--green); }
+    .flash-err { background:rgba(248,113,113,.12); border:1px solid rgba(248,113,113,.35); color:var(--red); }
+
+    /* ── Stats ── */
+    .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:22px; }
+    .stat-card { background:var(--card); border-radius:var(--radius); padding:15px 12px;
+                 text-align:center; border:1px solid rgba(255,255,255,.07); }
+    .stat-val  { font-family:'Fredoka One',cursive; font-size:2rem; line-height:1; margin-bottom:3px; }
+    .stat-lbl  { font-size:.68rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+
+    /* ── Layout ── */
+    .layout { display:grid; grid-template-columns:300px 1fr; gap:18px; align-items:start; }
+    @media(max-width:720px){ .layout{grid-template-columns:1fr;} }
+
+    /* ── Cards ── */
+    .card { background:var(--card); border-radius:var(--radius-lg); padding:22px; border:1px solid rgba(255,255,255,.07); margin-bottom:16px; }
+    .card:last-child { margin-bottom:0; }
+    .card-title { font-family:'Fredoka One',cursive; font-size:.95rem; color:var(--muted);
+                  letter-spacing:.08em; text-transform:uppercase; margin-bottom:16px; }
+
+    /* ── QR panel ── */
+    .qr-wrap { background:#fff; border-radius:var(--radius); padding:10px; width:100%;
+               box-shadow:0 4px 20px rgba(0,0,0,.4); margin-bottom:13px; }
+    .qr-wrap img { width:100%; display:block; border-radius:4px; }
+    .url-box { background:var(--card2); border-radius:var(--radius); padding:11px 14px;
+               font-family:'Fredoka One',cursive; font-size:.95rem; color:#00d4aa;
+               word-break:break-all; text-align:center; margin-bottom:11px;
+               border:1px solid rgba(0,212,170,.25); }
+    .hint { font-size:.76rem; color:var(--muted); font-weight:700; text-align:center; line-height:1.6; }
+
+    /* ── Module settings ── */
+    .unlock-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+    .unlock-status { font-size:.75rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+                     color:var(--muted); }
+    .unlock-status.unlocked { color:var(--green); }
+    .unlock-btn { font-family:'Nunito',sans-serif; font-size:.8rem; font-weight:800;
+                  padding:6px 14px; border-radius:100px; border:1px solid rgba(255,255,255,.15);
+                  background:var(--card2); color:var(--text); cursor:pointer; transition:background .15s; }
+    .unlock-btn:hover { background:var(--card3); }
+    .unlock-btn:disabled { opacity:.5; cursor:default; }
+
+    .module-list { display:flex; flex-direction:column; gap:6px; }
+
+    /* unit group header */
+    .mod-grp-hdr { display:flex; align-items:center; gap:8px; padding:7px 4px 4px;
+                   border-bottom:1px solid rgba(255,255,255,.08); margin-top:12px; }
+    .mod-grp-hdr:first-child { margin-top:0; }
+    .mod-grp-num  { font-size:.6rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+    .mod-grp-name { font-size:.75rem; font-weight:800; flex:1; }
+    .mod-grp-btns { display:flex; gap:5px; }
+    .mod-grp-btn  { font-family:'Nunito',sans-serif; font-size:.65rem; font-weight:800;
+                    padding:3px 9px; border-radius:100px; border:1px solid rgba(255,255,255,.12);
+                    background:var(--card2); color:var(--muted); cursor:pointer; transition:background .15s;
+                    text-decoration:none; display:inline-flex; align-items:center; }
+    .mod-grp-btn:hover { background:var(--card3); color:var(--text); }
+    .mod-grp-btn:disabled { opacity:.4; cursor:default; }
+
+    .module-row { display:flex; align-items:center; gap:10px; padding:8px 12px;
+                  background:var(--card2); border-radius:var(--radius); border:1px solid rgba(255,255,255,.06);
+                  transition:border-color .2s; }
+    .module-row.enabled  { border-color:rgba(168,85,247,.3); }
+    .module-row.disabled { opacity:.55; }
+    .module-info { flex:1; }
+    .module-name { font-weight:800; font-size:.8rem; line-height:1.2; }
+
+    /* CSS toggle switch */
+    .toggle-wrap { position:relative; display:inline-block; width:42px; height:23px; flex-shrink:0; }
+    .toggle-wrap input { opacity:0; width:0; height:0; }
+    .toggle-track { position:absolute; cursor:pointer; inset:0; background:var(--card3);
+                    border-radius:23px; transition:.25s; }
+    .toggle-track::before { content:''; position:absolute; height:17px; width:17px;
+                            left:3px; bottom:3px; background:#fff; border-radius:50%; transition:.25s; }
+    input:checked   + .toggle-track              { background:var(--purple); }
+    input:checked   + .toggle-track::before      { transform:translateX(19px); }
+    input:disabled  + .toggle-track              { opacity:.45; cursor:not-allowed; }
+
+    /* ── Reset ── */
+    .reset-row   { display:flex; flex-direction:column; gap:8px; }
+    .reset-input { width:100%; padding:10px 13px; background:var(--card2); border:1px solid rgba(255,255,255,.1);
+                   border-radius:var(--radius); color:var(--text); font-family:'Nunito',sans-serif;
+                   font-size:.88rem; font-weight:700; outline:none; }
+    .reset-input:focus { border-color:var(--red); }
+    .reset-btn { width:100%; padding:10px 15px; background:rgba(248,113,113,.15); border:1px solid rgba(248,113,113,.3);
+                 border-radius:var(--radius); color:var(--red); font-family:'Fredoka One',cursive;
+                 font-size:.9rem; cursor:pointer; transition:background .15s; }
+    .reset-btn:hover { background:rgba(248,113,113,.25); }
+
+    /* ── Roster table ── */
+    .roster-table { width:100%; border-collapse:collapse; }
+    .roster-table th { text-align:left; font-size:.68rem; font-weight:800; letter-spacing:.1em;
+                       text-transform:uppercase; color:var(--muted); padding:0 10px 11px;
+                       border-bottom:1px solid rgba(255,255,255,.07); }
+    .roster-table td { padding:11px 10px; border-bottom:1px solid rgba(255,255,255,.05);
+                       font-weight:700; vertical-align:middle; font-size:.88rem; }
+    .roster-table tr:last-child td { border-bottom:none; }
+    .roster-table tr:nth-child(1) td { color:var(--amber); }
+
+    .title-text  { font-size:.75rem; color:var(--amber); font-weight:700; }
+    .xp-mini     { height:4px; background:var(--card2); border-radius:100px; overflow:hidden; margin-top:4px; min-width:80px; }
+    .xp-mini-fill{ height:100%; background:linear-gradient(90deg,#f59e0b,#fbbf24); border-radius:100px; }
+
+    .del-btn { background:none; border:1px solid rgba(248,113,113,.25); border-radius:8px;
+               color:rgba(248,113,113,.5); font-size:.75rem; padding:4px 9px; cursor:pointer;
+               font-family:'Nunito',sans-serif; font-weight:800; transition:all .15s;
+               white-space:nowrap; opacity:0; pointer-events:none; }
+    .del-btn.visible { opacity:1; pointer-events:auto; }
+    .del-btn:hover { background:rgba(248,113,113,.15); color:var(--red); border-color:var(--red); }
+    .award-btn { background:none; border:1px solid rgba(245,158,11,.2); border-radius:8px;
+                 color:rgba(245,158,11,.5); font-size:.75rem; padding:4px 9px; cursor:pointer;
+                 font-family:'Nunito',sans-serif; font-weight:800; transition:all .15s;
+                 white-space:nowrap; opacity:0; pointer-events:none; margin-right:4px; }
+    .award-btn.visible { opacity:1; pointer-events:auto; }
+    .award-btn:hover   { background:rgba(245,158,11,.15); color:var(--amber); border-color:var(--amber); }
+    .award-btn:disabled{ opacity:.4; cursor:not-allowed; }
+
+    /* ── XP History ── */
+    .hist-section { margin-top:14px; }
+    .hist-empty   { color:var(--muted); font-size:.78rem; font-weight:700; text-align:center; padding:12px; }
+    .hist-list    { display:flex; flex-direction:column; gap:5px; max-height:220px; overflow-y:auto; }
+    .hist-row     { display:flex; align-items:center; gap:10px; padding:7px 10px;
+                    background:var(--card2); border-radius:8px; font-size:.78rem; }
+    .hist-name    { font-weight:800; flex:1; }
+    .hist-delta   { font-family:'Fredoka One',cursive; font-size:.95rem; min-width:52px; text-align:right; }
+    .hist-reason  { color:var(--muted); font-weight:700; flex:2; font-size:.72rem; }
+    .hist-ts      { color:var(--muted); font-size:.65rem; font-weight:700; white-space:nowrap; }
+
+    .roster-empty { text-align:center; color:var(--muted); font-weight:700; padding:32px; }
+
+    /* ── Refresh bar ── */
+    .refresh-bar  { height:3px; background:var(--card); border-radius:100px; overflow:hidden; margin-bottom:18px; }
+    .refresh-fill { height:100%; background:var(--purple); border-radius:100px; transition:width .3s linear; }
+
+    /* ── Difficulty throttle ── */
+    .diff-seg { display:flex; border-radius:var(--radius); overflow:hidden; border:1px solid rgba(255,255,255,.09); }
+    .diff-seg-btn { flex:1; padding:11px 6px; text-align:center; cursor:pointer; font-size:.78rem;
+                    font-weight:800; border:none; background:var(--card2); color:var(--muted);
+                    transition:background .2s,color .2s; font-family:'Nunito',sans-serif; line-height:1.3;
+                    border-right:1px solid rgba(255,255,255,.06); }
+    .diff-seg-btn:last-child { border-right:none; }
+    .diff-seg-btn:disabled   { opacity:.45; cursor:not-allowed; }
+    .diff-seg-btn:not(:disabled):hover { filter:brightness(1.1); }
+    .diff-seg-btn.ds-active-0 { background:rgba(74,222,128,.18);  color:#4ade80; }
+    .diff-seg-btn.ds-active-1 { background:rgba(251,191,36,.18);  color:#fbbf24; }
+    .diff-seg-btn.ds-active-2 { background:rgba(168,85,247,.18);  color:#a855f7; }
+    .diff-note { font-size:.7rem; color:var(--muted); font-weight:700; margin-top:10px; text-align:center; min-height:1.2em; }
+
+    /* ── Diagnostics ── */
+    .diag-empty { text-align:center; color:var(--muted); font-weight:700; padding:24px 12px; font-size:.85rem; line-height:2; }
+
+    /* View toggle */
+    .diag-view-toggle { display:flex; gap:0; border-radius:var(--radius); overflow:hidden;
+                        border:1px solid rgba(255,255,255,.08); margin-bottom:16px; width:fit-content; }
+    .dvt-btn { padding:7px 16px; background:var(--card2); border:none; color:var(--muted);
+               font-family:'Nunito',sans-serif; font-weight:800; font-size:.75rem; cursor:pointer;
+               border-right:1px solid rgba(255,255,255,.06); transition:background .15s,color .15s; }
+    .dvt-btn:last-child { border-right:none; }
+    .dvt-btn.active { background:var(--card3); color:var(--text); }
+
+    /* Legend */
+    .diag-legend { display:flex; gap:14px; font-size:.68rem; font-weight:800; margin-bottom:14px; letter-spacing:.05em; }
+    .diag-legend span { display:flex; align-items:center; gap:5px; }
+    .diag-legend span::before { content:''; display:inline-block; width:10px; height:10px; border-radius:50%; }
+    .diag-legend .l-red::before    { background:#f87171; }
+    .diag-legend .l-amber::before  { background:#f59e0b; }
+    .diag-legend .l-green::before  { background:#4ade80; }
+
+    /* Needs Attention banner */
+    .attn-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px; margin-bottom:20px; }
+    .attn-card { background:rgba(248,113,113,.07); border:1px solid rgba(248,113,113,.3);
+                 border-radius:var(--radius); padding:12px 14px; }
+    .attn-hdr  { font-weight:800; font-size:.8rem; margin-bottom:2px; }
+    .attn-diff { font-size:.65rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase;
+                 color:var(--muted); margin-bottom:7px; }
+    .attn-rate { font-family:'Fredoka One',cursive; font-size:1.6rem; color:#f87171; line-height:1; }
+    .attn-sub  { font-size:.68rem; color:var(--muted); font-weight:700; margin-top:4px; }
+
+    /* Card grid */
+    .diag-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:10px; }
+    .diag-unit { background:var(--card2); border-radius:var(--radius); padding:14px 15px;
+                 border:1px solid rgba(255,255,255,.06); }
+    .diag-unit-hdr  { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-bottom:4px; }
+    .diag-unit-name { font-weight:800; font-size:.78rem; line-height:1.35; flex:1; }
+    .diag-miss-pct  { font-family:'Fredoka One',cursive; font-size:1.05rem; white-space:nowrap; }
+    .diag-student-ctx { font-size:.65rem; color:var(--muted); font-weight:700; margin-bottom:7px; }
+    .diag-bar       { height:6px; background:var(--card3); border-radius:100px; overflow:hidden; margin-bottom:9px; }
+    .diag-bar-fill  { height:100%; border-radius:100px; }
+    .diag-diffs     { display:flex; flex-direction:column; gap:5px; }
+    .diag-diff-row  { display:flex; align-items:center; gap:7px; }
+    .diag-diff-lbl  { font-size:.62rem; font-weight:800; letter-spacing:.07em; text-transform:uppercase; width:40px; flex-shrink:0; }
+    .diag-diff-bar  { flex:1; height:4px; background:var(--card3); border-radius:100px; overflow:hidden; }
+    .diag-diff-fill { height:100%; border-radius:100px; }
+    .diag-diff-pct  { font-size:.7rem; font-weight:800; width:28px; text-align:right; }
+    .diag-diff-ctx  { font-size:.61rem; color:var(--muted); font-weight:700; min-width:60px; }
+    .diag-at-risk   { margin-top:8px; padding-top:7px; border-top:1px solid rgba(255,255,255,.06);
+                      font-size:.68rem; font-weight:700; color:#f87171; line-height:1.7; }
+    .diag-prereq    { margin-top:5px; font-size:.66rem; font-weight:700; color:var(--blue); }
+    .diag-total     { font-size:.62rem; color:var(--muted); font-weight:700; margin-top:6px; text-align:right; }
+
+    /* Heatmap view */
+    #diagHeatmap { display:none; overflow-x:auto; }
+    .heat-table { width:100%; border-collapse:collapse; font-size:.78rem; }
+    .heat-table th { text-align:left; padding:6px 10px; font-size:.65rem; font-weight:800;
+                     letter-spacing:.08em; text-transform:uppercase; color:var(--muted);
+                     border-bottom:1px solid rgba(255,255,255,.07); }
+    .heat-table td { padding:8px 10px; border-bottom:1px solid rgba(255,255,255,.04); }
+    .heat-table tr:last-child td { border-bottom:none; }
+    .heat-cell { display:inline-block; padding:4px 10px; border-radius:6px;
+                 font-family:'Fredoka One',cursive; font-size:.9rem; min-width:52px; text-align:center; }
+    .heat-cell.h-red   { background:rgba(248,113,113,.2); color:#f87171; }
+    .heat-cell.h-amber { background:rgba(245,158,11,.18); color:#f59e0b; }
+    .heat-cell.h-green { background:rgba(74,222,128,.15);  color:#4ade80; }
+    .heat-cell.h-none  { color:var(--muted); font-family:'Nunito',sans-serif; font-size:.75rem; }
+
+    /* ── Footer ── */
+    .footer { margin-top:24px; text-align:center; }
+    .game-link { display:inline-block; font-family:'Fredoka One',cursive; font-size:1rem;
+                 background:linear-gradient(135deg,#f59e0b,#d97706); color:#fff;
+                 padding:12px 28px; border-radius:var(--radius); text-decoration:none;
+                 box-shadow:0 4px 18px rgba(245,158,11,.35); transition:transform .15s, filter .15s; }
+    .game-link:hover { transform:translateY(-2px); filter:brightness(1.1); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo-small">Math Quest</div>
+    <div class="header-sub">Teacher Dashboard · Denver Public Schools</div>
+  </div>
+  <div class="auto-badge">⟳ Auto-refreshes every 20s</div>
+</header>
+
+{% if msg == 'cleared' %}
+  <div class="flash flash-ok">✅ All characters cleared. Modules reset to default.</div>
+{% elif msg == 'wrong' %}
+  <div class="flash flash-err">❌ Incorrect password — nothing was changed.</div>
+{% endif %}
+
+<div class="refresh-bar"><div class="refresh-fill" id="rfill" style="width:100%"></div></div>
+
+<!-- Stats -->
+<div class="stats">
+  <div class="stat-card">
+    <div class="stat-val" style="color:var(--purple)">{{ char_count }}</div>
+    <div class="stat-lbl">Adventurers</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val" style="color:var(--amber)">{{ total_rounds }}</div>
+    <div class="stat-lbl">Quests Done</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val" style="color:var(--green)">{{ max_level }}</div>
+    <div class="stat-lbl">Highest Level</div>
+  </div>
+</div>
+
+<div class="layout">
+
+  <!-- ══ LEFT COLUMN ══════════════════════════════════════ -->
+  <div>
+
+    <!-- QR Code -->
+    <div class="card">
+      <div class="card-title">📱 Join the Game</div>
+      <div class="qr-wrap"><img src="data:image/png;base64,{{ qr }}" alt="QR code to join"></div>
+      <div class="url-box">{{ url }}</div>
+      <p class="hint">Students scan the QR code or type the URL<br>into any browser on school WiFi</p>
+    </div>
+
+    <!-- Module settings -->
+    <div class="card">
+      <div class="card-title">📚 IM Unit Modules</div>
+
+      <div class="unlock-row">
+        <span class="unlock-status" id="lockStatus">🔒 Locked</span>
+        <button class="unlock-btn" id="unlockBtn" onclick="unlockPanel()">Unlock to Edit</button>
+      </div>
+
+      <div class="module-list" id="moduleList">
+        {% set unit_groups = [
+          ('u1','6.1','Area and Surface Area','#4ade80','📐',
+           'https://accessim.org/6-8/grade-6/unit-1?a=student',
+           'https://accessim.org/6-8-spanish/grade-6/unit-1?a=student&lang=es',[
+            ('u1a','Reasoning to Find Area'),
+            ('u1b','Parallelograms'),
+            ('u1c','Triangles'),
+            ('u1d','Polygons'),
+            ('u1e','Surface Area'),
+            ('u1f','Squares and Cubes'),
+            ('u1z',"Let's Put it to Work"),
+          ]),
+          ('u2','6.2','Introducing Ratios','#00d4aa','⚖️',
+           'https://accessim.org/6-8/grade-6/unit-2?a=student',
+           'https://accessim.org/6-8-spanish/grade-6/unit-2?a=student&lang=es',[
+            ('u2a','Ratio Language'),
+            ('u2b','Equivalent Ratios'),
+            ('u2c','Ratio Tables'),
+            ('u2d','Graphing Ratios'),
+            ('u2e','More Ratio Problems'),
+            ('u2z',"Let's Put it to Work"),
+          ]),
+          ('u3','6.3','Unit Rates and Percentages','#f59e0b','💯',
+           'https://accessim.org/6-8/grade-6/unit-3?a=student',
+           'https://accessim.org/6-8-spanish/grade-6/unit-3?a=student&lang=es',[
+            ('u3a','Unit Rates'),
+            ('u3b','Rates and Equivalent Ratios'),
+            ('u3c','Percents'),
+            ('u3d','Percent Problems'),
+            ('u3z',"Let's Put it to Work"),
+          ]),
+          ('u4','6.4','Dividing Fractions','#ff6b35','🍕',
+           'https://accessim.org/6-8/grade-6/unit-4?a=student',
+           'https://accessim.org/6-8-spanish/grade-6/unit-4?a=student&lang=es',[
+            ('u4a','Making Sense of Division'),
+            ('u4b','Dividing by Fractions'),
+            ('u4c','Fraction Division in Contexts'),
+            ('u4d','Mixed Number Division'),
+            ('u4z',"Let's Put it to Work"),
+          ]),
+          ('u5','6.5','Arithmetic in Base Ten','#ec4899','🔢',
+           'https://accessim.org/6-8/grade-6/unit-5?a=student',
+           'https://accessim.org/6-8-spanish/grade-6/unit-5?a=student&lang=es',[
+            ('u5a','Decimal Addition and Subtraction'),
+            ('u5b','Decimal Multiplication'),
+            ('u5c','Decimal Division'),
+            ('u5d','Using Arithmetic'),
+            ('u5z',"Let's Put it to Work"),
+          ]),
+          ('u6','6.6','Expressions and Equations','#a855f7','🔮',
+           'https://accessim.org/6-8/grade-6/unit-6?a=student',
+           'https://accessim.org/6-8-spanish/grade-6/unit-6?a=student&lang=es',[
+            ('u6a','Expressions with Variables'),
+            ('u6b','Evaluating Expressions'),
+            ('u6c','Equations and Solutions'),
+            ('u6d','Solving Equations'),
+          ]),
+          ('u7','6.7','Rational Numbers','#60a5fa','🧭',
+           'https://accessim.org/6-8/grade-6/unit-7?a=student',
+           'https://accessim.org/6-8-spanish/grade-6/unit-7?a=student&lang=es',[
+            ('u7a','Negative Numbers'),
+            ('u7b','Absolute Value'),
+            ('u7c','The Coordinate Plane'),
+            ('u7d','Operations with Rational Numbers'),
+          ]),
+          ('u8','6.8','Data Sets and Distributions','#c084fc','📊',
+           'https://accessim.org/6-8/grade-6/unit-8?a=student',
+           'https://accessim.org/6-8-spanish/grade-6/unit-8?a=student&lang=es',[
+            ('u8a','Measures of Center'),
+            ('u8b','Measures of Variability'),
+            ('u8c','Histograms and Box Plots'),
+            ('u8d','Interpreting Data'),
+            ('u8z',"Let's Put it to Work"),
+          ]),
+          ('u9','6.9','Putting It All Together','#fbbf24','🌟',
+           'https://accessim.org/6-8/grade-6/unit-9?a=student',
+           'https://accessim.org/6-8-spanish/grade-6/unit-9?a=student&lang=es',[
+            ('u9a','Making Connections'),
+          ]),
+        ] %}
+        {% for gid, gnum, gname, gcolor, gicon, en_url, es_url, subs in unit_groups %}
+        <div class="mod-grp-hdr">
+          <span style="font-size:1rem">{{ gicon }}</span>
+          <span class="mod-grp-num">Unit {{ gnum }}</span>
+          <span class="mod-grp-name" style="color:{{ gcolor }}">{{ gname }}</span>
+          <div class="mod-grp-btns">
+            <a class="mod-grp-btn" href="{{ en_url }}" target="_blank" rel="noopener">📖 EN</a>
+            <a class="mod-grp-btn" href="{{ es_url }}" target="_blank" rel="noopener">🌐 ES</a>
+            <button class="mod-grp-btn" id="gbtn-{{ gid }}-on"  onclick="setGroup('{{ gid }}',true)"  disabled>All On</button>
+            <button class="mod-grp-btn" id="gbtn-{{ gid }}-off" onclick="setGroup('{{ gid }}',false)" disabled>All Off</button>
+          </div>
+        </div>
+        {% for uid, uname in subs %}
+        <div class="module-row {{ 'enabled' if settings.get(uid, True) else 'disabled' }}" id="mrow-{{ uid }}">
+          <div class="module-info">
+            <div class="module-name">{{ uname }}</div>
+          </div>
+          <label class="toggle-wrap">
+            <input type="checkbox" id="tog-{{ uid }}" data-unit="{{ uid }}" data-parent="{{ gid }}"
+                   {{ 'checked' if settings.get(uid, True) else '' }} disabled
+                   onchange="onToggle(this)">
+            <span class="toggle-track"></span>
+          </label>
+        </div>
+        {% endfor %}
+        {% endfor %}
+      </div>
+
+      <p style="font-size:.7rem;color:var(--muted);font-weight:700;margin-top:14px;text-align:center">
+        Unlocked modules appear on students' topic screen immediately
+      </p>
+    </div>
+
+    <!-- Difficulty throttle -->
+    <div class="card">
+      <div class="card-title">🎯 Question Difficulty</div>
+      <p style="font-size:.75rem;color:var(--muted);font-weight:700;margin-bottom:13px;line-height:1.6">
+        Cap the hardest questions students can see. Takes effect on the next question.
+      </p>
+      <div class="diff-seg">
+        <button class="diff-seg-btn {% if max_difficulty == 0 %}ds-active-0{% endif %}"
+                onclick="setDifficulty(0)" disabled>
+          🟢 Easy<br>Only
+        </button>
+        <button class="diff-seg-btn {% if max_difficulty == 1 %}ds-active-1{% endif %}"
+                onclick="setDifficulty(1)" disabled>
+          🟡 Easy +<br>Medium
+        </button>
+        <button class="diff-seg-btn {% if max_difficulty == 2 %}ds-active-2{% endif %}"
+                onclick="setDifficulty(2)" disabled>
+          🔴 All<br>Levels
+        </button>
+      </div>
+      <div class="diff-note" id="diffNote">
+        {% if max_difficulty == 0 %}Easy questions only
+        {% elif max_difficulty == 1 %}Questions up through medium difficulty
+        {% else %}Full schedule — easy → medium → hard
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Reset all -->
+    <div class="card">
+      <div class="card-title">⚠️ Reset Everything</div>
+      <p style="font-size:.78rem;color:var(--muted);font-weight:700;margin-bottom:12px">
+        Clears all student characters and scores. Cannot be undone.
+      </p>
+      <form method="POST" action="/teacher/reset"
+            onsubmit="return confirm('Delete ALL characters and scores? This cannot be undone.')">
+        <div class="reset-row">
+          <input class="reset-input" type="password" name="password" placeholder="Teacher password…" required>
+          <button class="reset-btn" type="submit">Reset All</button>
+        </div>
+      </form>
+    </div>
+
+  </div>
+
+  <!-- ══ RIGHT COLUMN — ROSTER ════════════════════════════ -->
+  <div class="card">
+    <div class="card-title" style="display:flex;align-items:center;justify-content:space-between">
+      <span>⚔️ Adventurer Roster</span>
+      <span style="font-size:.72rem;color:var(--muted);font-weight:700" id="deleteHint">Unlock to delete students</span>
+    </div>
+
+    {% set level_titles = ['','Math Squire','Apprentice','Scout','Number Knight','Equation Mage',
+                           'Ratio Ranger','Fraction Warrior','Spell Caster','Math Champion',
+                           'Grand Wizard','Arcane Master','Math Legend'] %}
+    {% set level_emojis = ['','🧑','📚','🗺️','⚔️','🔮','🏹','🛡️','✨','🏆','🧙','⚡','🌟'] %}
+    {% set level_xp     = [0,0,900,2100,3900,6300,9300,12900,17100,21900,27600,34500,43500,99999] %}
+
+    {% if chars %}
+    <table class="roster-table">
+      <thead>
+        <tr>
+          <th></th>
+          <th>Student</th>
+          <th>Title &amp; XP</th>
+          <th>Items</th>
+          <th>Quests</th>
+          <th>Last Seen</th>
+          <th colspan="2"></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% set medals = ['🥇','🥈','🥉'] %}
+        {% for c in chars %}
+        {% set lv = [c.level, 12]|min %}
+        {% set prev_xp = level_xp[lv] %}
+        {% set next_xp = level_xp[[lv+1,13]|min] %}
+        {% set pct = [([((c.xp - prev_xp) / (next_xp - prev_xp) * 100)|round|int, 0]|max), 100]|min if next_xp > prev_xp else 100 %}
+        <tr id="row-{{ c.name | replace(' ', '_') }}">
+          <td style="font-size:1.2rem">{{ medals[loop.index0] if loop.index0 < 3 else level_emojis[lv] }}</td>
+          <td style="font-weight:800">{{ c.name }}</td>
+          <td>
+            <div class="title-text">{{ level_titles[lv] }} · Lv {{ lv }}</div>
+            <div class="xp-mini"><div class="xp-mini-fill" style="width:{{ pct }}%"></div></div>
+          </td>
+          <td style="color:var(--muted)">🎒 {{ c.item_count }}</td>
+          <td style="color:var(--muted)">{{ c.rounds }}</td>
+          <td style="color:var(--muted);font-size:.78rem">{{ c.last_played }}</td>
+          <td>
+            <button class="award-btn" id="award-{{ loop.index }}"
+                    onclick="awardXP('{{ c.name }}', this)">⭐ Award</button>
+          </td>
+          <td>
+            <button class="del-btn" id="del-{{ loop.index }}"
+                    onclick="deleteStudent('{{ c.name }}', this)">✕ Remove</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="roster-empty">
+      No adventurers yet!<br>Share the URL above to get students started. ⚔️
+    </div>
+    {% endif %}
+    <!-- XP Award History -->
+    <div class="card" style="margin-top:16px">
+      <div class="card-title">⭐ Recent XP Awards</div>
+      <div id="histContent">
+        <div class="hist-empty">Loading…</div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- ══ DIAGNOSTICS ════════════════════════════════════════════ -->
+<div class="card" style="margin-top:18px">
+  <div class="card-title" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px">
+    <span>📊 Diagnostics</span>
+    {% if diag_data %}
+    <div class="diag-view-toggle">
+      <button class="dvt-btn active" id="dvt-cards"   onclick="diagView('cards')">Cards</button>
+      <button class="dvt-btn"        id="dvt-heatmap" onclick="diagView('heatmap')">Heatmap</button>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if diag_data %}
+
+  {# ── Needs Attention ── #}
+  {% if needs_attention %}
+  <div style="font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#f87171;margin-bottom:8px">
+    ⚠️ Needs Attention
+  </div>
+  <div class="attn-grid">
+    {% for a in needs_attention %}
+    <div class="attn-card">
+      <div class="attn-hdr">{{ a.unit_icon }} Unit {{ a.unit_num }}: {{ a.unit_name }}</div>
+      <div class="attn-diff">{{ a.difficulty }}</div>
+      <div class="attn-rate">{{ a.miss_rate }}%</div>
+      <div class="attn-sub">
+        {% if a.student_count > 0 %}{{ a.at_risk_count }} of {{ a.student_count }} students struggling{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="diag-legend">
+    <span class="l-red">≥ 60 % struggling</span>
+    <span class="l-amber">30–59 % developing</span>
+    <span class="l-green">&lt; 30 % mastered</span>
+  </div>
+
+  {# ── Cards view ── #}
+  <div id="diagCards" class="diag-grid">
+    {% for unit in diag_data %}
+    {%- set mc = '#f87171' if unit.overall_rate >= 60 else ('#f59e0b' if unit.overall_rate >= 30 else '#4ade80') -%}
+    <div class="diag-unit">
+      <div class="diag-unit-hdr">
+        <div class="diag-unit-name">{{ unit.icon }} Unit {{ unit.num }}: {{ unit.name }}</div>
+        <div class="diag-miss-pct" style="color:{{ mc }}">{{ unit.overall_rate }}%</div>
+      </div>
+      <div class="diag-student-ctx">
+        {{ unit.total_students }} student{{ 's' if unit.total_students != 1 }} tried · {{ unit.total_attempts }} answers
+      </div>
+      <div class="diag-bar">
+        <div class="diag-bar-fill" style="width:{{ unit.overall_rate }}%;background:{{ mc }}"></div>
+      </div>
+      <div class="diag-diffs">
+        {% for d in unit.diffs %}
+        {%- set dc  = '#f87171' if d.miss_rate >= 60 else ('#f59e0b' if d.miss_rate >= 30 else '#4ade80') -%}
+        {%- set dlc = '#4ade80' if d.key == 'easy' else ('#f59e0b' if d.key == 'medium' else '#f87171') -%}
+        <div class="diag-diff-row">
+          <span class="diag-diff-lbl" style="color:{{ dlc }}">{{ d.label }}</span>
+          <div class="diag-diff-bar">
+            <div class="diag-diff-fill" style="width:{{ d.miss_rate }}%;background:{{ dc }}"></div>
+          </div>
+          <span class="diag-diff-pct" style="color:{{ dc }}">{{ d.miss_rate }}%</span>
+          <span class="diag-diff-ctx">
+            {% if d.student_count > 0 %}
+              {{ d.at_risk_here|length }} / {{ d.student_count }}
+            {% else %}—{% endif %}
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+      {% if unit.at_risk %}
+      <div class="diag-at-risk">
+        ⚠️ Struggling:
+        {% for s in unit.at_risk[:5] %}{{ s.name }}{% if not loop.last %}, {% endif %}{% endfor %}
+        {% if unit.at_risk|length > 5 %} +{{ unit.at_risk|length - 5 }} more{% endif %}
+      </div>
+      {% endif %}
+      {% if unit.prereq and unit.overall_rate >= 50 %}
+      <div class="diag-prereq">💡 Check also: Unit — {{ unit.prereq[1] }}</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  {# ── Heatmap view ── #}
+  <div id="diagHeatmap">
+    <table class="heat-table">
+      <thead>
+        <tr>
+          <th>Unit</th>
+          <th>Easy</th>
+          <th>Medium</th>
+          <th>Hard</th>
+          <th>Overall</th>
+          <th>Students</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for unit in diag_data %}
+        {%- set diff_map = {} -%}
+        {%- for d in unit.diffs -%}{%- set _ = diff_map.update({d.key: d}) -%}{%- endfor -%}
+        <tr>
+          <td style="font-weight:800;font-size:.8rem">{{ unit.icon }} Unit {{ unit.num }}: {{ unit.name }}</td>
+          {% for key in ['easy','medium','hard'] %}
+          {%- if key in diff_map -%}
+          {%- set d = diff_map[key] -%}
+          {%- set hc = 'h-red' if d.miss_rate >= 60 else ('h-amber' if d.miss_rate >= 30 else 'h-green') -%}
+          <td><span class="heat-cell {{ hc }}">{{ d.miss_rate }}%</span></td>
+          {%- else -%}
+          <td><span class="heat-cell h-none">—</span></td>
+          {%- endif -%}
+          {% endfor %}
+          {%- set mc2 = 'h-red' if unit.overall_rate >= 60 else ('h-amber' if unit.overall_rate >= 30 else 'h-green') -%}
+          <td><span class="heat-cell {{ mc2 }}">{{ unit.overall_rate }}%</span></td>
+          <td style="color:var(--muted);font-size:.75rem;font-weight:700">{{ unit.total_students }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% else %}
+  <div class="diag-empty">
+    📭 No question data yet.<br>
+    Diagnostic data appears here once students start answering questions.
+  </div>
+  {% endif %}
+</div>
+
+<div class="footer">
+  <a class="game-link" href="{{ url }}" target="_blank">🎮 Open Game →</a>
+</div>
+
+<script>
+// ── Diagnostics view toggle ───────────────────────────────
+function diagView(v) {
+  document.getElementById('diagCards').style.display   = v === 'cards'   ? 'grid' : 'none';
+  document.getElementById('diagHeatmap').style.display = v === 'heatmap' ? 'block': 'none';
+  document.querySelectorAll('.dvt-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('dvt-' + v)?.classList.add('active');
+}
+
+// ── Auto-refresh countdown ────────────────────────────────
+const INTERVAL = 20;
+let remaining  = INTERVAL;
+const rfill    = document.getElementById('rfill');
+setInterval(() => {
+  remaining--;
+  rfill.style.width = (remaining / INTERVAL * 100) + '%';
+  if (remaining <= 0) location.reload();
+}, 1000);
+
+// ── Unlock panel ──────────────────────────────────────────
+let unlocked = false;
+
+function doUnlock() {
+  unlocked = true;
+  document.querySelectorAll('.toggle-wrap input').forEach(inp => inp.disabled = false);
+  document.querySelectorAll('.diff-seg-btn').forEach(btn => btn.disabled = false);
+  document.querySelectorAll('.mod-grp-btn').forEach(btn => btn.disabled = false);
+  document.querySelectorAll('.award-btn').forEach(btn => btn.classList.add('visible'));
+  document.querySelectorAll('.del-btn').forEach(btn => btn.classList.add('visible'));
+  document.getElementById('lockStatus').textContent = '🔓 Unlocked';
+  document.getElementById('lockStatus').classList.add('unlocked');
+  document.getElementById('unlockBtn').textContent  = '🔒 Lock';
+  document.getElementById('unlockBtn').disabled     = false;
+  document.getElementById('deleteHint').textContent = 'Click ✕ to remove a student';
+}
+
+function unlockPanel() {
+  if (unlocked) {
+    // Already unlocked — button is now a lock button
+    sessionStorage.removeItem('teacher_unlocked');
+    location.reload();
+    return;
+  }
+  const pw = prompt('Enter teacher password:');
+  if (pw === 'math') {
+    sessionStorage.setItem('teacher_unlocked', 'true');
+    doUnlock();
+  } else if (pw !== null) {
+    alert('Incorrect password.');
+  }
+}
+
+// Re-unlock automatically if this tab was already unlocked
+if (sessionStorage.getItem('teacher_unlocked') === 'true') {
+  doUnlock();
+}
+
+// ── Toggle all sub-topics in a unit group ─────────────────
+async function setGroup(parentId, enabled) {
+  if (!unlocked) return;
+  const inputs = document.querySelectorAll(`[data-parent="${parentId}"]`);
+  for (const inp of inputs) {
+    if (inp.checked !== enabled) {
+      inp.checked = enabled;
+      await onToggle(inp);
+    }
+  }
+}
+
+// ── Toggle a module ───────────────────────────────────────
+async function onToggle(input) {
+  if (!unlocked) return;
+  const uid     = input.dataset.unit;
+  const enabled = input.checked;
+  const row     = document.getElementById(`mrow-${uid}`);
+  row.classList.toggle('enabled',  enabled);
+  row.classList.toggle('disabled', !enabled);
+
+  try {
+    await fetch('/teacher/toggle', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ unit: uid, enabled })
+    });
+  } catch {
+    // Roll back on error
+    input.checked = !enabled;
+    row.classList.toggle('enabled',  !enabled);
+    row.classList.toggle('disabled',  enabled);
+    alert('Could not save — is the server running?');
+  }
+}
+
+// ── Award XP ──────────────────────────────────────────────
+async function awardXP(name, btn) {
+  if (!unlocked) return;
+  const amountStr = prompt(`Award XP to ${name}:\n(Use a negative number to deduct)`);
+  if (amountStr === null) return;
+  const xp = parseInt(amountStr);
+  if (isNaN(xp) || xp === 0) { alert('Enter a non-zero whole number.'); return; }
+  const reason = prompt('Reason (shown in award log):') ?? 'Teacher award';
+
+  btn.disabled = true;
+  btn.textContent = '…';
+
+  try {
+    const res  = await fetch('/teacher/award_xp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, xp, reason })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      btn.textContent = '✓ Done';
+      setTimeout(() => { btn.textContent = '⭐ Award'; btn.disabled = false; }, 2500);
+      loadHistory(); // refresh the log
+    } else {
+      alert('Error: ' + (data.error || 'unknown'));
+      btn.textContent = '⭐ Award';
+      btn.disabled = false;
+    }
+  } catch {
+    alert('Could not reach server.');
+    btn.textContent = '⭐ Award';
+    btn.disabled = false;
+  }
+}
+
+// ── XP History ────────────────────────────────────────────
+async function loadHistory() {
+  const box = document.getElementById('histContent');
+  try {
+    const rows = await fetch('/api/xp_history?limit=25').then(r => r.json());
+    if (!rows.length) {
+      box.innerHTML = '<div class="hist-empty">No manual awards yet.</div>';
+      return;
+    }
+    box.innerHTML = '<div class="hist-list">' + rows.map(r => {
+      const sign  = r.delta > 0 ? '+' : '';
+      const color = r.delta > 0 ? 'var(--amber)' : 'var(--red)';
+      return `<div class="hist-row">
+        <span class="hist-name">${r.name}</span>
+        <span class="hist-delta" style="color:${color}">${sign}${r.delta}</span>
+        <span class="hist-reason">${r.reason}</span>
+        <span class="hist-ts">${r.ts}</span>
+      </div>`;
+    }).join('') + '</div>';
+  } catch {
+    box.innerHTML = '<div class="hist-empty">Could not load history.</div>';
+  }
+}
+loadHistory();
+
+// ── Difficulty throttle ───────────────────────────────────
+const DIFF_NOTES = [
+  'Easy questions only',
+  'Questions up through medium difficulty',
+  'Full schedule — easy → medium → hard',
+];
+
+async function setDifficulty(level) {
+  if (!unlocked) return;
+  try {
+    const res = await fetch('/teacher/set_difficulty', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ level })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      document.querySelectorAll('.diff-seg-btn').forEach((btn, i) => {
+        btn.classList.remove('ds-active-0', 'ds-active-1', 'ds-active-2');
+        if (i === level) btn.classList.add(`ds-active-${level}`);
+      });
+      document.getElementById('diffNote').textContent = DIFF_NOTES[level];
+    }
+  } catch {
+    alert('Could not save — is the server running?');
+  }
+}
+
+// ── Delete a student ──────────────────────────────────────
+async function deleteStudent(name, btn) {
+  if (!unlocked) return;
+  if (!confirm(`Remove "${name}" from the roster? Their character and items will be deleted.`)) return;
+
+  btn.textContent = '…';
+  btn.disabled = true;
+
+  try {
+    const res = await fetch('/teacher/delete_student', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      // Fade out the row
+      const row = btn.closest('tr');
+      row.style.transition = 'opacity .3s';
+      row.style.opacity = '0';
+      setTimeout(() => row.remove(), 320);
+    } else {
+      btn.textContent = '✕ Remove';
+      btn.disabled = false;
+    }
+  } catch {
+    btn.textContent = '✕ Remove';
+    btn.disabled = false;
+    alert('Could not delete — is the server running?');
+  }
+}
+</script>
+</body>
+</html>
