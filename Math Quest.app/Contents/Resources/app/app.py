@@ -3,6 +3,7 @@ from datetime import date, timedelta
 from flask import Flask, render_template, request, jsonify, redirect
 
 app  = Flask(__name__)
+app.config['TEMPLATES_AUTO_RELOAD'] = True
 PORT = 5001
 
 # Store the database in the OS-appropriate user data folder
@@ -48,9 +49,24 @@ BY_RARITY = {r: [k for k, v in ITEMS.items() if v['rarity'] == r]
              for r in ['common', 'uncommon', 'rare', 'legendary']}
 
 LEVEL_THRESHOLDS = [0, 900, 2100, 3900, 6300, 9300, 12900, 17100, 21900, 27600, 34500, 43500]
+LEVEL_TITLES  = ['', 'Math Squire', 'Apprentice', 'Adventurer', 'Knight', 'Spellblade',
+                 'Ratio Ranger', 'Fraction Warrior', 'Spell Caster', 'Math Champion',
+                 'Grand Wizard', 'Arcane Master', 'Math Legend']
+LEVEL_EMOJIS  = ['', '🧑', '📚', '🗺️', '⚔️', '🔮', '🏹', '🛡️', '✨', '🏆', '🧙', '⚡', '🌟']
+AV_EMOJIS     = {'knight': '🤺', 'archer': '🏹', 'mage': '🧙', 'wizard': '🧙‍♀️',
+                 'bard': '🎭', 'dragon': '🐉', 'legend': '🌟'}
 
 # All valid IM unit IDs
 IM_UNITS = [f'u{i}' for i in range(1, 9)]
+
+def parent_unit(uid):
+    """Map a sub-topic ID to its parent unit ('u1a' -> 'u1'); pass others through.
+
+    The client works in sub-topics (u1a, u3d, u8c) but stats and XP are credited
+    per parent unit, so every entry point must normalise before validating.
+    """
+    m = re.match(r'^(u\d+)[a-z]$', uid)
+    return m.group(1) if m else uid
 
 # IM unit metadata for diagnostics display
 IM_UNIT_META = {
@@ -64,6 +80,16 @@ IM_UNIT_META = {
     'u8': (8, 'Data Sets and Distributions', '📊'),
 }
 
+# Names are rendered on the student, teacher and display screens. Output is
+# escaped at every sink, but we also refuse the characters that make markup
+# possible so a bad name can never reach storage in the first place.
+NAME_RE = re.compile(r'^[^\x00-\x1f<>"&\\/]{1,20}$')
+
+def clean_name(raw):
+    """Return a validated display name, or None if it isn't usable."""
+    name = str(raw or '').strip()[:20]
+    return name if NAME_RE.match(name) else None
+
 def this_monday():
     today = date.today()
     return (today - timedelta(days=today.weekday())).isoformat()
@@ -73,8 +99,13 @@ def maybe_reset_week(c):
     monday = this_monday()
     row = c.execute("SELECT value FROM settings WHERE key='week_start'").fetchone()
     if not row or row[0] != monday:
-        c.execute('UPDATE characters SET last_week_xp = week_xp, week_xp = 0')
+        c.execute('UPDATE characters SET last_week_xp = week_xp, week_xp = 0, week_rounds = 0')
         c.execute("INSERT OR REPLACE INTO settings (key,value) VALUES ('week_start',?)", (monday,))
+
+def char_emoji(cosmetics, xp):
+    lv  = min(calc_level(xp), len(LEVEL_EMOJIS) - 1)
+    av  = cosmetics.get('avatar', 'auto')
+    return AV_EMOJIS.get(av, LEVEL_EMOJIS[lv]) if av != 'auto' else LEVEL_EMOJIS[lv]
 
 def calc_level(xp):
     lv = 1
@@ -129,6 +160,8 @@ def init_db():
             'ALTER TABLE characters ADD COLUMN rounds_en     INTEGER DEFAULT 0',
             'ALTER TABLE characters ADD COLUMN rounds_es     INTEGER DEFAULT 0',
             "ALTER TABLE characters ADD COLUMN unit_rounds   TEXT DEFAULT '{}'",
+            'ALTER TABLE characters ADD COLUMN pin           TEXT DEFAULT NULL',
+            'ALTER TABLE characters ADD COLUMN week_rounds   INTEGER DEFAULT 0',
         ]:
             try:
                 c.execute(col_sql)
@@ -144,6 +177,13 @@ def init_db():
             attempts   INTEGER DEFAULT 0,
             misses     INTEGER DEFAULT 0,
             PRIMARY KEY (unit_id, difficulty)
+        )''')
+        c.execute('''CREATE TABLE IF NOT EXISTS events (
+            id     INTEGER PRIMARY KEY AUTOINCREMENT,
+            name   TEXT NOT NULL,
+            type   TEXT NOT NULL,
+            detail TEXT DEFAULT '',
+            ts     TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         )''')
         c.execute('''CREATE TABLE IF NOT EXISTS xp_history (
             id     INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -173,10 +213,77 @@ def init_db():
         except Exception:
             pass
 
+# ── Auth routes ───────────────────────────────────────────────
+@app.route('/api/players')
+def api_players():
+    with sqlite3.connect(DB) as c:
+        rows = c.execute(
+            "SELECT name, xp, COALESCE(cosmetics,'{}') FROM characters ORDER BY name"
+        ).fetchall()
+    return jsonify([{
+        'name':      r[0],
+        'level':     calc_level(r[1]),
+        'cosmetics': json.loads(r[2] or '{}'),
+    } for r in rows])
+
+@app.route('/api/auth', methods=['POST'])
+def api_auth():
+    d    = request.get_json(force=True)
+    name = clean_name(d.get('name', ''))
+    pin  = str(d.get('pin', '')).strip()
+    if not name or not re.match(r'^\d{4}$', pin):
+        return jsonify({'ok': False, 'error': 'invalid'}), 400
+    with sqlite3.connect(DB) as c:
+        row = c.execute('SELECT pin FROM characters WHERE name=?', (name,)).fetchone()
+        if row is None:
+            c.execute('INSERT OR IGNORE INTO characters (name, pin) VALUES (?,?)', (name, pin))
+            return jsonify({'ok': True, 'status': 'created'})
+        stored_pin = row[0]
+        if stored_pin is None:
+            # Legacy account (no PIN yet) — let them claim it
+            c.execute('UPDATE characters SET pin=? WHERE name=?', (pin, name))
+            return jsonify({'ok': True, 'status': 'pin_set'})
+        if stored_pin == pin:
+            return jsonify({'ok': True, 'status': 'ok'})
+        return jsonify({'ok': False, 'error': 'wrong_pin'})
+
 # ── Game routes ───────────────────────────────────────────────
 @app.route('/')
 def index():
     return render_template('index.html')
+
+@app.route('/favicon.ico')
+def favicon():
+    """Render an emoji as a 32×32 PNG favicon using Pillow (already installed for qrcode)."""
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+        img = Image.new('RGBA', (64, 64), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(img)
+        # Try to use the system Apple Color Emoji font; fall back gracefully
+        font = None
+        for path in [
+            '/System/Library/Fonts/Apple Color Emoji.ttc',
+            '/System/Library/Fonts/Supplemental/Apple Color Emoji.ttc',
+        ]:
+            if os.path.exists(path):
+                try:
+                    font = ImageFont.truetype(path, 52)
+                    break
+                except Exception:
+                    pass
+        if font:
+            draw.text((2, 2), '⚔️', font=font, embedded_color=True)
+        else:
+            draw.text((4, 4), '?', fill=(168, 85, 247))
+        buf = io.BytesIO()
+        img.save(buf, 'PNG')
+        buf.seek(0)
+        from flask import Response
+        return Response(buf.read(), mimetype='image/png',
+                        headers={'Cache-Control': 'public, max-age=86400'})
+    except Exception:
+        from flask import abort
+        abort(404)
 
 # ── Settings API ──────────────────────────────────────────────
 @app.route('/api/settings')
@@ -220,10 +327,11 @@ def teacher_set_difficulty():
 @app.route('/api/question_result', methods=['POST'])
 def question_result():
     d       = request.get_json(force=True)
-    uid     = str(d.get('unit', ''))
+    # Client sends the sub-topic actually played ('u1a'); stats are kept per unit
+    uid     = parent_unit(str(d.get('unit', '')))
     diff    = str(d.get('difficulty', ''))
     correct = bool(d.get('correct', False))
-    name    = str(d.get('name', '')).strip()
+    name    = str(d.get('name', '')).strip()[:20]
     if uid not in set(IM_UNITS) or diff not in ('easy', 'medium', 'hard'):
         return jsonify({'ok': False, 'error': 'invalid'}), 400
     miss = 0 if correct else 1
@@ -255,7 +363,9 @@ def get_character(name):
             "SELECT xp, level, items, rounds_played, COALESCE(cosmetics,'{}'), COALESCE(unit_xp,'{}'), COALESCE(week_xp,0), COALESCE(unit_rounds,'{}') FROM characters WHERE name=?", (name,)
         ).fetchone()
         if not row:
-            c.execute('INSERT OR IGNORE INTO characters (name) VALUES (?)', (name,))
+            # Read-only: characters are created via /api/auth (which enforces the
+            # name rules and a PIN) or on the first /reward write. Creating them
+            # here let any unauthenticated GET inject arbitrary roster entries.
             return jsonify({'name': name, 'xp': 0, 'level': 1,
                             'items': [], 'rounds_played': 0, 'new': True,
                             'cosmetics': {}, 'unit_xp': {}, 'week_xp': 0, 'unit_rounds': {}})
@@ -315,33 +425,36 @@ def give_reward(name):
     unit_id   = str(d.get('unit', ''))   # topic played (sub-topic like 'u1a', parent 'u1'–'u9', or 'mix')
     lang      = 'es' if d.get('lang') == 'es' else 'en'
 
-    # Map sub-topic ID (e.g. 'u1a') → parent unit ID (e.g. 'u1') for XP credit
-    _parent = re.match(r'^(u\d+)[a-z]$', unit_id)
-    credit_unit = _parent.group(1) if _parent else unit_id
+    # Map sub-topic ID (e.g. 'u1a') to parent unit ID (e.g. 'u1') for XP credit
+    credit_unit = parent_unit(unit_id)
 
     with sqlite3.connect(DB) as c:
         maybe_reset_week(c)
         row = c.execute(
             'SELECT xp, items, rounds_played, COALESCE(week_xp,0), COALESCE(unit_xp,"{}"), '
-            'COALESCE(rounds_en,0), COALESCE(rounds_es,0), COALESCE(unit_rounds,"{}") FROM characters WHERE name=?',
+            'COALESCE(rounds_en,0), COALESCE(rounds_es,0), COALESCE(unit_rounds,"{}"), '
+            'COALESCE(week_rounds,0) FROM characters WHERE name=?',
             (name,)
         ).fetchone()
         if row:
-            old_xp, items_json, old_rounds, old_week_xp, unit_xp_json, old_rounds_en, old_rounds_es, unit_rounds_json = row
+            old_xp, items_json, old_rounds, old_week_xp, unit_xp_json, \
+                old_rounds_en, old_rounds_es, unit_rounds_json, old_week_rounds = row
             old_items   = json.loads(items_json or '[]')
             unit_xp     = json.loads(unit_xp_json or '{}')
             unit_rounds = json.loads(unit_rounds_json or '{}')
         else:
             old_xp, old_items, old_rounds, old_week_xp, unit_xp = 0, [], 0, 0, {}
-            old_rounds_en, old_rounds_es, unit_rounds = 0, 0, {}
+            old_rounds_en, old_rounds_es, unit_rounds, old_week_rounds = 0, 0, {}, 0
 
-        total_xp    = old_xp + xp_earned
-        new_level   = calc_level(total_xp)
-        all_items   = old_items + new_items
-        new_rounds  = old_rounds + 1
-        new_week_xp = old_week_xp + xp_earned
-        new_rounds_en = old_rounds_en + (1 if lang == 'en' else 0)
-        new_rounds_es = old_rounds_es + (1 if lang == 'es' else 0)
+        old_level      = calc_level(old_xp)
+        total_xp       = old_xp + xp_earned
+        new_level      = calc_level(total_xp)
+        all_items      = old_items + new_items
+        new_rounds     = old_rounds + 1
+        new_week_xp    = old_week_xp + xp_earned
+        new_week_rounds = old_week_rounds + 1
+        new_rounds_en  = old_rounds_en + (1 if lang == 'en' else 0)
+        new_rounds_es  = old_rounds_es + (1 if lang == 'es' else 0)
 
         if credit_unit in IM_UNIT_META:      # skip 'mix' — no single unit to credit
             unit_xp[credit_unit]     = unit_xp.get(credit_unit, 0) + xp_earned
@@ -349,16 +462,28 @@ def give_reward(name):
 
         c.execute('''
             INSERT INTO characters (name, xp, level, items, rounds_played, week_xp, unit_xp,
-                                    rounds_en, rounds_es, unit_rounds, last_played)
-            VALUES (?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
+                                    rounds_en, rounds_es, unit_rounds, week_rounds, last_played)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
             ON CONFLICT(name) DO UPDATE SET
                 xp=excluded.xp, level=excluded.level, items=excluded.items,
                 rounds_played=excluded.rounds_played, week_xp=excluded.week_xp,
                 unit_xp=excluded.unit_xp, rounds_en=excluded.rounds_en,
                 rounds_es=excluded.rounds_es, unit_rounds=excluded.unit_rounds,
-                last_played=CURRENT_TIMESTAMP
+                week_rounds=excluded.week_rounds, last_played=CURRENT_TIMESTAMP
         ''', (name, total_xp, new_level, json.dumps(all_items), new_rounds,
-              new_week_xp, json.dumps(unit_xp), new_rounds_en, new_rounds_es, json.dumps(unit_rounds)))
+              new_week_xp, json.dumps(unit_xp), new_rounds_en, new_rounds_es,
+              json.dumps(unit_rounds), new_week_rounds))
+
+        # Log events for the display board
+        if old_rounds == 0:
+            c.execute('INSERT INTO events (name,type,detail) VALUES (?,?,?)',
+                      (name, 'first_quest', ''))
+        if new_level > old_level:
+            title = LEVEL_TITLES[min(new_level, len(LEVEL_TITLES) - 1)]
+            c.execute('INSERT INTO events (name,type,detail) VALUES (?,?,?)',
+                      (name, 'level_up', title))
+        # Keep events table tidy
+        c.execute('DELETE FROM events WHERE id NOT IN (SELECT id FROM events ORDER BY ts DESC LIMIT 300)')
 
     return jsonify({'xp': total_xp, 'level': new_level, 'items': all_items,
                     'unit_xp': unit_xp, 'unit_rounds': unit_rounds})
@@ -459,6 +584,113 @@ def api_xp_history():
         ).fetchall()
     return jsonify([{'name': r[0], 'delta': r[1], 'reason': r[2], 'ts': r[3][:16]} for r in rows])
 
+# ── Classroom display board ───────────────────────────────────
+@app.route('/display')
+def display():
+    with sqlite3.connect(DB) as c:
+        maybe_reset_week(c)
+        monday = this_monday()
+
+        # Top 15 weekly leaderboard
+        lb_rows = c.execute('''
+            SELECT name, xp, week_xp, COALESCE(week_rounds,0), COALESCE(cosmetics,'{}')
+            FROM characters WHERE week_xp > 0
+            ORDER BY week_xp DESC LIMIT 15
+        ''').fetchall()
+
+        # Class stats
+        s = c.execute('''
+            SELECT COUNT(*),
+                   SUM(CASE WHEN week_xp>0 THEN 1 ELSE 0 END),
+                   COALESCE(SUM(week_xp),0),
+                   COALESCE(SUM(COALESCE(week_rounds,0)),0),
+                   COALESCE(SUM(rounds_played),0)
+            FROM characters
+        ''').fetchone()
+
+        # Recent events this week
+        ev_rows = c.execute('''
+            SELECT name, type, detail, substr(ts,12,5)
+            FROM events WHERE ts >= ? ORDER BY ts DESC LIMIT 10
+        ''', (monday,)).fetchall()
+
+        # Top 3 units by total attempts
+        unit_rows = c.execute('''
+            SELECT unit_id, SUM(attempts), SUM(misses)
+            FROM question_stats GROUP BY unit_id
+            ORDER BY SUM(attempts) DESC LIMIT 3
+        ''').fetchall()
+
+        # Hot this week — most quests
+        hot_rows = c.execute('''
+            SELECT name, COALESCE(week_rounds,0), xp, COALESCE(cosmetics,'{}')
+            FROM characters WHERE week_rounds > 0
+            ORDER BY week_rounds DESC LIMIT 5
+        ''').fetchall()
+
+    medals = ['🥇', '🥈', '🥉']
+    max_wxp = lb_rows[0][2] if lb_rows else 1
+
+    leaderboard = []
+    for i, (name, xp, week_xp, week_rounds, cosm_json) in enumerate(lb_rows):
+        cosm  = json.loads(cosm_json or '{}')
+        lv    = min(calc_level(xp), len(LEVEL_TITLES) - 1)
+        # Level L spans LEVEL_THRESHOLDS[L-1] .. LEVEL_THRESHOLDS[L]; the last
+        # level has no band above it, so it always shows a full bar.
+        if lv < len(LEVEL_THRESHOLDS):
+            cur_t = LEVEL_THRESHOLDS[lv - 1]
+            nxt_t = LEVEL_THRESHOLDS[lv]
+            bar_pct = min(100, max(1, round((xp - cur_t) / (nxt_t - cur_t) * 100)))
+            next_title = LEVEL_TITLES[min(lv + 1, len(LEVEL_TITLES) - 1)]
+        else:
+            bar_pct = 100
+            next_title = None
+        leaderboard.append({
+            'rank':       i + 1,
+            'medal':      medals[i] if i < 3 else str(i + 1),
+            'name':       name,
+            'emoji':      char_emoji(cosm, xp),
+            'title':      LEVEL_TITLES[lv],
+            'week_xp':    week_xp,
+            'bar_pct':    bar_pct,
+            'next_title': next_title,
+        })
+
+    stats = {
+        'total':        s[0] or 0,
+        'active':       s[1] or 0,
+        'week_xp':      s[2] or 0,
+        'week_quests':  s[3] or 0,
+        'total_quests': s[4] or 0,
+    }
+
+    events = []
+    for name, etype, detail, ts in ev_rows:
+        if etype == 'level_up':
+            events.append({'icon': '✨', 'msg': f'{name} reached {detail}!', 'time': ts})
+        elif etype == 'first_quest':
+            events.append({'icon': '🎮', 'msg': f'{name} joined Math Quest!', 'time': ts})
+
+    units = []
+    for uid, total, total_miss in unit_rows:
+        if uid in IM_UNIT_META:
+            _, uname, icon = IM_UNIT_META[uid]
+            miss_rate = round(total_miss / total * 100) if total else 0
+            units.append({'name': uname, 'icon': icon,
+                          'attempts': total, 'miss_rate': miss_rate})
+
+    hot = []
+    for name, wr, xp, cosm_json in hot_rows:
+        cosm = json.loads(cosm_json or '{}')
+        hot.append({'name': name, 'emoji': char_emoji(cosm, xp), 'quests': wr})
+
+    from datetime import datetime
+    now = datetime.now().strftime('%-I:%M %p')
+
+    return render_template('display.html',
+        leaderboard=leaderboard, stats=stats, events=events,
+        units=units, hot=hot, now=now, refresh=45)
+
 # ── Teacher dashboard ─────────────────────────────────────────
 @app.route('/teacher')
 def teacher():
@@ -469,7 +701,7 @@ def teacher():
     with sqlite3.connect(DB) as c:
         chars_raw = c.execute(
             'SELECT name, xp, level, items, rounds_played, last_played, '
-            'COALESCE(rounds_en,0), COALESCE(rounds_es,0) '
+            'COALESCE(rounds_en,0), COALESCE(rounds_es,0), COALESCE(pin,"—") '
             'FROM characters ORDER BY xp DESC LIMIT 30'
         ).fetchall()
         total_rounds = c.execute('SELECT COALESCE(SUM(rounds_played),0) FROM characters').fetchone()[0]
@@ -488,7 +720,7 @@ def teacher():
     chars    = [{'name': r[0], 'xp': r[1], 'level': calc_level(r[1]),  # always derive from XP
                  'item_count': len(json.loads(r[3] or '[]')),
                  'rounds': r[4], 'last_played': (r[5] or '')[:10],
-                 'rounds_en': r[6], 'rounds_es': r[7]}
+                 'rounds_en': r[6], 'rounds_es': r[7], 'pin': r[8]}
                 for r in chars_raw]
     spanish_count = sum(1 for c in chars if c['rounds_es'] > 0)
     settings = {r[0]: r[1] == '1' for r in settings_rows if r[0] != 'max_difficulty'}

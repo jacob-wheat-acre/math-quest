@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Math Quest — Teacher Dashboard</title>
+  <title>🎮 Math Quest — Teacher Dashboard</title>
+  <link rel="icon" href="/favicon.ico" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -261,7 +262,16 @@
     <div class="logo-small">Math Quest</div>
     <div class="header-sub">Teacher Dashboard · Denver Public Schools</div>
   </div>
-  <div class="auto-badge">⟳ Auto-refreshes every 20s</div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <a href="/display" target="_blank"
+       style="font-family:'Fredoka One',cursive;font-size:.9rem;background:linear-gradient(135deg,#a855f7,#7c3aed);
+              color:#fff;padding:9px 18px;border-radius:12px;text-decoration:none;
+              box-shadow:0 3px 12px rgba(168,85,247,.35);transition:transform .15s,filter .15s"
+       onmouseover="this.style.filter='brightness(1.12)'" onmouseout="this.style.filter=''">
+      📺 Class Display
+    </a>
+    <div class="auto-badge">⟳ Auto-refreshes every 20s</div>
+  </div>
 </header>
 
 {% if msg == 'cleared' %}
@@ -501,6 +511,7 @@
           <th>Items</th>
           <th>Quests</th>
           <th>Lang</th>
+          <th>PIN</th>
           <th>Last Seen</th>
           <th colspan="2"></th>
         </tr>
@@ -531,14 +542,15 @@
               <span style="color:var(--muted)">EN</span>
             {%- endif -%}
           </td>
+          <td style="font-family:monospace;font-weight:800;letter-spacing:.12em;color:var(--accent)">{{ c.pin }}</td>
           <td style="color:var(--muted);font-size:.78rem">{{ c.last_played }}</td>
           <td>
             <button class="award-btn visible" id="award-{{ loop.index }}"
-                    onclick="awardXP('{{ c.name }}', this)">⭐ Award</button>
+                    data-action="award" data-name="{{ c.name }}">⭐ Award</button>
           </td>
           <td>
             <button class="del-btn visible" id="del-{{ loop.index }}"
-                    onclick="deleteStudent('{{ c.name }}', this)">✕ Remove</button>
+                    data-action="delete" data-name="{{ c.name }}">✕ Remove</button>
           </td>
         </tr>
         {% endfor %}
@@ -697,6 +709,12 @@
 </div>
 
 <script>
+// Escape any server-supplied string before it reaches innerHTML.
+// Student names and award reasons are attacker-controlled.
+function esc(s){ return String(s ?? '')
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+  .replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
 // ── Diagnostics view toggle ───────────────────────────────
 function diagView(v) {
   document.getElementById('diagCards').style.display   = v === 'cards'   ? 'grid' : 'none';
@@ -855,10 +873,10 @@ async function loadHistory() {
       const sign  = r.delta > 0 ? '+' : '';
       const color = r.delta > 0 ? 'var(--amber)' : 'var(--red)';
       return `<div class="hist-row">
-        <span class="hist-name">${r.name}</span>
-        <span class="hist-delta" style="color:${color}">${sign}${r.delta}</span>
-        <span class="hist-reason">${r.reason}</span>
-        <span class="hist-ts">${r.ts}</span>
+        <span class="hist-name">${esc(r.name)}</span>
+        <span class="hist-delta" style="color:${color}">${sign}${parseInt(r.delta,10)||0}</span>
+        <span class="hist-reason">${esc(r.reason)}</span>
+        <span class="hist-ts">${esc(r.ts)}</span>
       </div>`;
     }).join('') + '</div>';
   } catch {
@@ -926,6 +944,16 @@ async function deleteStudent(name, btn) {
     alert('Could not delete — is the server running?');
   }
 }
+
+// ── Roster actions ────────────────────────────────────────
+// Delegated so the student name travels as data, never as inline JS source.
+document.addEventListener('click', e => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const name = btn.dataset.name;
+  if (btn.dataset.action === 'award')       awardXP(name, btn);
+  else if (btn.dataset.action === 'delete') deleteStudent(name, btn);
+});
 </script>
 </body>
 </html>
