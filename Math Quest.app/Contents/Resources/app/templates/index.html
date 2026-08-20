@@ -2635,10 +2635,15 @@ function u5aEasy(){
       answer:String(Math.max(a,b)),choices,choices_es};
   }
   const n=(rand(10,99)/10).toFixed(1);
+  const tenths=n.split('.')[1][0], ones=n.split('.')[0].slice(-1);
+  // Keep the ones digit as the lead distractor — mixing up ones and tenths is
+  // the actual misconception — then fill from the remaining digits. The old
+  // fixed '0'/'5' distractors duplicated the answer about one time in seven.
+  const choices=uniq4([tenths, ones, ...shuf(['0','1','2','3','4','5','6','7','8','9'])]);
   return {en:`What digit is in the tenths place in ${n}?`,
     es:`¿Qué dígito está en el lugar de las décimas en ${n}?`,
-    answer:String(n.split('.')[1][0]),
-    choices:shuf([String(n.split('.')[1][0]),String(n.split('.')[0].slice(-1)),'0','5'])};
+    answer:tenths,
+    choices:shuf(choices)};
 }
 function u5aMedium(){
   const n=(rand(100,999)/100).toFixed(2);
@@ -3654,9 +3659,36 @@ function genQ(topicId, diff){
     return q;
   }
   let q = GENERATORS[uid][diff]();
-  if(!q.choices.includes(q.answer)) q.choices[0]=q.answer;
-  while(q.choices.length<4) q.choices.push(String(rand(1,30)));
-  q.choices=shuf(q.choices.slice(0,4));
+  q.answer = String(q.answer);
+  // choices and choices_es are parallel: button i is labelled from choices_es[i]
+  // but graded against choices[i]. Every reorder below has to move both, so we
+  // carry them as pairs. A mismatched length means we cannot trust the pairing
+  // at all — drop the Spanish list and let the board fall back to English.
+  let es = Array.isArray(q.choices_es) && q.choices_es.length === q.choices.length
+         ? q.choices_es.map(String) : null;
+  if(q.choices_es && !es) delete q.choices_es;
+  let pairs = q.choices.map((c,i) => [String(c), es ? es[i] : String(c)]);
+
+  // The answer has to be on the board.
+  if(!pairs.some(p => p[0] === q.answer)) pairs[0] = [q.answer, q.answer];
+  // Drop duplicates: a repeated option renders two identical buttons and grades
+  // only one of them right.
+  const seen = new Set();
+  pairs = pairs.filter(p => seen.has(p[0]) ? false : (seen.add(p[0]), true));
+  // Pad short lists with values that collide with nothing already on the board.
+  for(let guard=0; pairs.length<4 && guard<200; guard++){
+    const v = String(rand(1, 30) + (guard > 60 ? guard : 0));
+    if(seen.has(v)) continue;
+    seen.add(v); pairs.push([v, v]);
+  }
+  // Trim to four without ever slicing the answer away.
+  if(pairs.length > 4){
+    const ans = pairs.find(p => p[0] === q.answer);
+    pairs = [ans, ...pairs.filter(p => p !== ans)].slice(0, 4);
+  }
+  pairs = shuf(pairs);
+  q.choices = pairs.map(p => p[0]);
+  if(es) q.choices_es = pairs.map(p => p[1]);
   q._unit = uid;  // track actual unit (needed for mix mode)
   return q;
 }
