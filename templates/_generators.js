@@ -9,6 +9,16 @@ const fstr  = (n,d) => d===1?`${n}`:`${n}/${d}`;
 const shuf  = a => { const b=[...a]; for(let i=b.length-1;i>0;i--){const j=rand(0,i);[b[i],b[j]]=[b[j],b[i]];} return b; };
 const uniq4 = arr => { const s=new Set(),o=[]; for(const v of arr){if(!s.has(String(v))){s.add(String(v));o.push(String(v));} if(o.length===4)break;} return o; };
 
+// a/b ÷ c/d, reduced. Built from the numbers rather than a lookup table, so the
+// answer cannot disagree with the question.
+function fracDiv(a,b,c,d){
+  const [rn,rd]=red(a*d,b*c);
+  const ans=fstr(rn,rd);
+  const wrongs=[fstr(...red(a*c,b*d)), fstr(...red(a+c,b+d)), fstr(...red(b*c,a*d))]
+                 .filter(w=>w!==ans);
+  return {ans,wrongs};
+}
+
 function mk(question, answer, wrongs){
   const choices=uniq4(shuf([String(answer),...wrongs.filter(w=>String(w)!==String(answer))]));
   if(!choices.includes(String(answer))) choices[0]=String(answer);
@@ -232,15 +242,28 @@ function u4Medium(){
   }
   return mkB(`${n} ÷ ${a}/${b} = ?`,`${n} ÷ ${a}/${b} = ?`,String(ans),nearWrongs(ans,3,3));
 }
+
 function u4Hard(){
-  const cases=[
-    [3,4,1,2,'3/2'],[2,3,1,3,'2'],[3,4,3,8,'2'],[1,2,1,4,'2'],[4,5,2,5,'2'],
-    [2,3,4,9,'3/2'],[5,6,5,12,'2'],[3,5,6,10,'1'],[4,9,2,3,'2/3']
-  ];
-  const [a,b,c,d,ansStr]=pick(cases);
-  const wrongs=[`${a*c}/${b*d}`,`${a+c}/${b+d}`,`${b*c}/${a*d}`].filter(w=>w!==ansStr);
-  return {en:`What is ${a}/${b} ÷ ${c}/${d}?`,es:`¿Cuánto es ${a}/${b} ÷ ${c}/${d}?`,
-    answer:ansStr,choices:shuf(uniq4([ansStr,...wrongs]))};
+  return pick([
+    ()=>{ const b=pick([2,3,4,5]),a=rand(1,b-1),d=pick([2,3,4,5]),c=rand(1,d-1);
+      const {ans,wrongs}=fracDiv(a,b,c,d);
+      return {en:`What is ${a}/${b} ÷ ${c}/${d}?`,es:`¿Cuánto es ${a}/${b} ÷ ${c}/${d}?`,
+        answer:ans,choices:shuf(uniq4([ans,...wrongs]))}; },
+    ()=>{ const b=pick([2,3,4,6]),a=rand(1,b-1),n=rand(2,5);
+      const {ans,wrongs}=fracDiv(n,1,a,b);
+      return {en:`What is ${n} ÷ ${a}/${b}?`,es:`¿Cuánto es ${n} ÷ ${a}/${b}?`,
+        answer:ans,choices:shuf(uniq4([ans,...wrongs]))}; },
+    ()=>{ const b=pick([2,3,4]),a=rand(1,b-1),n=rand(2,5);
+      const {ans,wrongs}=fracDiv(a,b,n,1);
+      return {en:`${a}/${b} of a bag is shared equally among ${n} people. What fraction of a bag does each get?`,
+        es:`${a}/${b} de una bolsa se reparte en partes iguales entre ${n} personas. ¿Qué fracción de bolsa recibe cada una?`,
+        answer:ans,choices:shuf(uniq4([ans,...wrongs]))}; },
+    ()=>{ const b=pick([2,3,4,5]),a=rand(1,b-1),d=pick([2,3,4,5]),c=rand(1,d-1);
+      const {ans,wrongs}=fracDiv(a,b,c,d);
+      return {en:`How many ${c}/${d}-cup scoops fill ${a}/${b} of a cup?`,
+        es:`¿Cuántas cucharadas de ${c}/${d} de taza llenan ${a}/${b} de taza?`,
+        answer:ans,choices:shuf(uniq4([ans,...wrongs]))}; },
+  ])();
 }
 
 // ── Unit 5: Arithmetic in Base Ten ──────────────────────────
@@ -1179,11 +1202,26 @@ function u3zMedium(){ return pick([u3aMedium,u3bMedium,u3cMedium,u3dMedium])(); 
 function u3zHard()  { return pick([u3aHard,u3bHard,u3cHard,u3dHard])(); }
 
 // ── u4a: Making Sense of Division ────────────────────────────
+
 function u4aEasy(){
-  const whole=rand(2,6),frac=pick([2,3,4]);
-  const namesEs=['','','mitades','tercios','cuartos'];
-  return mkB(`How many 1/${frac}s fit into ${whole}?`,`¿Cuántas ${namesEs[frac]} caben en ${whole}?`,
-             String(whole*frac),nearWrongs(whole*frac,3,3));
+  const namesEs=['','','mitades','tercios','cuartos','quintos','sextos'];
+  return pick([
+    ()=>{ const whole=rand(2,6),frac=pick([2,3,4]);
+      return mkB(`How many 1/${frac}s fit into ${whole}?`,`¿Cuántas ${namesEs[frac]} caben en ${whole}?`,
+                 String(whole*frac),nearWrongs(whole*frac,3,3)); },
+    ()=>{ const frac=pick([2,3,4,5]),whole=rand(2,5);
+      return mkB(`A pizza is cut into ${frac}ths. How many slices are in ${whole} pizzas?`,
+                 `Una pizza se corta en ${namesEs[frac]}. ¿Cuántas rebanadas hay en ${whole} pizzas?`,
+                 String(whole*frac),nearWrongs(whole*frac,3,3)); },
+    ()=>{ const frac=pick([2,3,4]),whole=rand(2,6);
+      return mkB(`${whole} ÷ 1/${frac} means "how many 1/${frac}s are in ${whole}". What is it?`,
+                 `${whole} ÷ 1/${frac} significa "cuántos 1/${frac} hay en ${whole}". ¿Cuánto es?`,
+                 String(whole*frac),[fstr(...red(whole,frac)),String(whole+frac),String(whole*frac+frac)]); },
+    ()=>{ const frac=pick([2,3,4]),count=rand(2,6)*frac;
+      return mkB(`${count} pieces are each 1/${frac} of a whole. How many wholes is that?`,
+                 `${count} piezas son cada una 1/${frac} de un entero. ¿Cuántos enteros son?`,
+                 String(count/frac),nearWrongs(count/frac,3,2)); },
+  ])();
 }
 function u4aMedium(){
   const cases=[
@@ -1211,18 +1249,55 @@ function u4aHard(){
 }
 
 // ── u4b: Meanings of Fraction Division ───────────────────────
+
 function u4bEasy(){
-  const d=pick([2,3,4,5]),n=rand(2,5),ans=n*d;
-  return mkB(`How many 1/${d}-cup servings are in ${n} cups?`,
-             `¿Cuántas porciones de 1/${d} de taza hay en ${n} tazas?`,
-             String(ans),nearWrongs(ans,3,3));
+  return pick([
+    ()=>{ const d=pick([2,3,4,5]),n=rand(2,5);
+      return mkB(`How many 1/${d}-cup servings are in ${n} cups?`,
+                 `¿Cuántas porciones de 1/${d} de taza hay en ${n} tazas?`,
+                 String(n*d),nearWrongs(n*d,3,3)); },
+    ()=>{ const d=pick([2,3,4]),n=rand(2,5);
+      return mkB(`A board is ${n} feet long. How many 1/${d}-foot pieces can be cut from it?`,
+                 `Una tabla mide ${n} pies. ¿Cuántos trozos de 1/${d} de pie se pueden cortar?`,
+                 String(n*d),nearWrongs(n*d,3,3)); },
+    ()=>{ const d=pick([2,3,4]),n=rand(2,5);
+      const [choices,choices_es]=shufParallel(
+        [`${n} ÷ 1/${d}`,`1/${d} ÷ ${n}`,`${n} × 1/${d}`,`${n} − 1/${d}`],
+        [`${n} ÷ 1/${d}`,`1/${d} ÷ ${n}`,`${n} × 1/${d}`,`${n} − 1/${d}`]);
+      return {en:`Which expression answers "how many 1/${d}s are in ${n}"?`,
+        es:`¿Qué expresión responde "cuántos 1/${d} hay en ${n}"?`,
+        answer:`${n} ÷ 1/${d}`,choices,choices_es}; },
+    ()=>{ const d=pick([2,3,4]),n=rand(2,5),total=n*d;
+      return mkB(`${total} scoops each hold 1/${d} of a litre. How many litres in total?`,
+                 `${total} cucharadas contienen cada una 1/${d} de litro. ¿Cuántos litros en total?`,
+                 String(n),nearWrongs(n,3,2)); },
+  ])();
 }
+
 function u4bMedium(){
-  const cases=[[4,2,3,6],[6,3,4,8],[5,1,2,10],[8,2,3,12],[10,2,5,25]];
-  const [n,a,b,ans]=pick(cases);
-  return mkB(`How many ${a}/${b}-cup servings are in ${n} cups?`,
-             `¿Cuántas porciones de ${a}/${b} de taza hay en ${n} tazas?`,
-             String(ans),nearWrongs(ans,3,3));
+  return pick([
+    ()=>{ const b=pick([2,3,4,5]),a=rand(1,b-1),k=rand(2,5),n=a*k;
+      const ans=n*b/a;
+      return mkB(`How many ${a}/${b}-cup servings are in ${n} cups?`,
+                 `¿Cuántas porciones de ${a}/${b} de taza hay en ${n} tazas?`,
+                 String(ans),nearWrongs(ans,3,3)); },
+    ()=>{ const b=pick([2,3,4]),a=rand(1,b-1),k=rand(2,5),n=a*k;
+      return mkB(`A ${n}-metre ribbon is cut into ${a}/${b}-metre pieces. How many pieces?`,
+                 `Un listón de ${n} metros se corta en trozos de ${a}/${b} de metro. ¿Cuántos trozos?`,
+                 String(n*b/a),nearWrongs(n*b/a,3,3)); },
+    ()=>{ const b=pick([2,3,4]),a=rand(1,b-1),pieces=rand(3,8);
+      const [rn,rd]=red(a*pieces,b);
+      return mkB(`Each piece is ${a}/${b} of a metre. How long are ${pieces} pieces together?`,
+                 `Cada trozo mide ${a}/${b} de metro. ¿Cuánto miden ${pieces} trozos juntos?`,
+                 `${fstr(rn,rd)} m`,[`${fstr(...red(a,b*pieces))} m`,`${fstr(...red(a+pieces,b))} m`,`${pieces} m`]); },
+    ()=>{ const b=pick([2,3,4,6]),a=rand(1,b-1),k=rand(2,4),n=a*k;
+      const [choices,choices_es]=shufParallel(
+        [`${n} ÷ ${a}/${b}`,`${a}/${b} ÷ ${n}`,`${n} × ${a}/${b}`,`${n} + ${a}/${b}`],
+        [`${n} ÷ ${a}/${b}`,`${a}/${b} ÷ ${n}`,`${n} × ${a}/${b}`,`${n} + ${a}/${b}`]);
+      return {en:`Which expression gives the number of ${a}/${b}-litre bottles that fill ${n} litres?`,
+        es:`¿Qué expresión da el número de botellas de ${a}/${b} de litro que llenan ${n} litros?`,
+        answer:`${n} ÷ ${a}/${b}`,choices,choices_es}; },
+  ])();
 }
 function u4bHard(){
   const cases=[
@@ -1241,24 +1316,70 @@ function u4bHard(){
 }
 
 // ── u4c: Algorithm for Fraction Division ─────────────────────
+
 function u4cEasy(){
-  const d=pick([2,3,4]),n=rand(2,5),ans=n*d;
-  return mkB(`${n} ÷ 1/${d} = ?`,`${n} ÷ 1/${d} = ?`,String(ans),nearWrongs(ans,3,3));
+  return pick([
+    ()=>{ const d=pick([2,3,4]),n=rand(2,5);
+      return mkB(`${n} ÷ 1/${d} = ?`,`${n} ÷ 1/${d} = ?`,String(n*d),nearWrongs(n*d,3,3)); },
+    ()=>{ const d=pick([2,3,4]),n=rand(2,5);
+      return mkB(`1/${d} × ? = ${n}`,`1/${d} × ? = ${n}`,String(n*d),nearWrongs(n*d,3,3)); },
+    ()=>{ const d=pick([2,3,4,5]),n=rand(2,6);
+      const [rn,rd]=red(n,d);
+      return mkB(`${n} ÷ ${d} = ?`,`${n} ÷ ${d} = ?`,fstr(rn,rd),
+                 [String(n*d),fstr(...red(d,n)),String(n+d)]); },
+    ()=>{ const d=pick([2,3,4]),n=rand(2,5);
+      const [choices,choices_es]=shufParallel(
+        [`${n} × ${d}`,`${n} ÷ ${d}`,`${n} + ${d}`,`${d} ÷ ${n}`],
+        [`${n} × ${d}`,`${n} ÷ ${d}`,`${n} + ${d}`,`${d} ÷ ${n}`]);
+      return {en:`Dividing by 1/${d} gives the same result as which operation on ${n}?`,
+        es:`Dividir entre 1/${d} da el mismo resultado que ¿qué operación sobre ${n}?`,
+        answer:`${n} × ${d}`,choices,choices_es}; },
+  ])();
 }
+
 function u4cMedium(){
-  const cases=[[4,2,3,6],[6,3,4,8],[9,3,4,12],[6,2,5,15],[10,2,5,25]];
-  const [n,a,b,ans]=pick(cases);
-  return mkB(`${n} ÷ ${a}/${b} = ?`,`${n} ÷ ${a}/${b} = ?`,String(ans),nearWrongs(ans,3,3));
+  return pick([
+    ()=>{ const b=pick([2,3,4,5]),a=rand(1,b-1),k=rand(2,5),n=a*k;
+      return mkB(`${n} ÷ ${a}/${b} = ?`,`${n} ÷ ${a}/${b} = ?`,String(n*b/a),nearWrongs(n*b/a,3,3)); },
+    ()=>{ const b=pick([2,3,4]),a=rand(1,b-1),k=rand(2,5),n=a*k;
+      return mkB(`${a}/${b} × ? = ${n}`,`${a}/${b} × ? = ${n}`,String(n*b/a),nearWrongs(n*b/a,3,3)); },
+    ()=>{ const b=pick([2,3,4,5]),a=rand(1,b-1);
+      const [choices,choices_es]=shufParallel(
+        [`${b}/${a}`,`${a}/${b}`,`-${a}/${b}`,`${a}×${b}`],
+        [`${b}/${a}`,`${a}/${b}`,`-${a}/${b}`,`${a}×${b}`]);
+      return {en:`To divide by ${a}/${b} you multiply by its reciprocal. What is the reciprocal of ${a}/${b}?`,
+        es:`Para dividir entre ${a}/${b} multiplicas por su recíproco. ¿Cuál es el recíproco de ${a}/${b}?`,
+        answer:`${b}/${a}`,choices,choices_es}; },
+    ()=>{ const b=pick([2,3,4]),a=rand(1,b-1),k=rand(2,4),n=a*k;
+      return mkB(`A tank holds ${n} litres. Each jug holds ${a}/${b} of a litre. How many jugs fill the tank?`,
+                 `Un tanque contiene ${n} litros. Cada jarra contiene ${a}/${b} de litro. ¿Cuántas jarras llenan el tanque?`,
+                 String(n*b/a),nearWrongs(n*b/a,3,4)); },
+  ])();
 }
+
 function u4cHard(){
-  const cases=[
-    [3,4,1,2,'3/2'],[2,3,1,3,'2'],[3,4,3,8,'2'],[4,5,2,5,'2'],
-    [2,3,4,9,'3/2'],[5,6,5,12,'2'],[3,5,6,10,'1'],
-  ];
-  const [a,b,c,d,ansStr]=pick(cases);
-  const wrongs=[`${a*c}/${b*d}`,`${a+c}/${b+d}`,`${b*c}/${a*d}`].filter(w=>w!==ansStr);
-  return {en:`What is ${a}/${b} ÷ ${c}/${d}?`,es:`¿Cuánto es ${a}/${b} ÷ ${c}/${d}?`,
-    answer:ansStr,choices:shuf(uniq4([ansStr,...wrongs]))};
+  return pick([
+    ()=>{ const b=pick([2,3,4,5]),a=rand(1,b-1),d=pick([2,3,4,5]),c=rand(1,d-1);
+      const {ans,wrongs}=fracDiv(a,b,c,d);
+      return {en:`What is ${a}/${b} ÷ ${c}/${d}?`,es:`¿Cuánto es ${a}/${b} ÷ ${c}/${d}?`,
+        answer:ans,choices:shuf(uniq4([ans,...wrongs]))}; },
+    ()=>{ const b=pick([2,3,4,6]),a=rand(1,b-1),d=pick([2,3,4,6]),c=rand(1,d-1);
+      const {ans,wrongs}=fracDiv(a,b,c,d);
+      return {en:`How many ${c}/${d}s are in ${a}/${b}?`,es:`¿Cuántos ${c}/${d} hay en ${a}/${b}?`,
+        answer:ans,choices:shuf(uniq4([ans,...wrongs]))}; },
+    ()=>{ const b=pick([2,3,4]),a=rand(1,b-1),d=pick([2,3,4]),c=rand(1,d-1);
+      const {ans,wrongs}=fracDiv(a,b,c,d);
+      return {en:`A ${a}/${b}-metre plank is cut into ${c}/${d}-metre pieces. How many pieces?`,
+        es:`Una tabla de ${a}/${b} de metro se corta en trozos de ${c}/${d} de metro. ¿Cuántos trozos?`,
+        answer:ans,choices:shuf(uniq4([ans,...wrongs]))}; },
+    ()=>{ const b=pick([2,3,4,5]),a=rand(1,b-1),d=pick([2,3,4,5]),c=rand(1,d-1);
+      const [choices,choices_es]=shufParallel(
+        [`${a}/${b} × ${d}/${c}`,`${a}/${b} × ${c}/${d}`,`${b}/${a} × ${c}/${d}`,`${a}/${b} ÷ ${d}/${c}`],
+        [`${a}/${b} × ${d}/${c}`,`${a}/${b} × ${c}/${d}`,`${b}/${a} × ${c}/${d}`,`${a}/${b} ÷ ${d}/${c}`]);
+      return {en:`Which expression is equal to ${a}/${b} ÷ ${c}/${d}?`,
+        es:`¿Qué expresión es igual a ${a}/${b} ÷ ${c}/${d}?`,
+        answer:`${a}/${b} × ${d}/${c}`,choices,choices_es}; },
+  ])();
 }
 
 // ── u4d: Fractions in Lengths, Areas & Volumes ───────────────

@@ -48,6 +48,26 @@ const STRATEGY = {
     en: 'Decide first whether the question compares part to part or part to whole — that choice changes which numbers you add.',
     es: 'Decide primero si la pregunta compara parte con parte o parte con el todo — esa elección cambia qué números sumas.'
   },
+  u4a: {
+    en: 'Dividing by a fraction asks "how many of these fit inside that". Dividing by a number smaller than 1 gives an answer BIGGER than what you started with.',
+    es: 'Dividir entre una fracción pregunta "cuántos de estos caben en aquello". Dividir entre un número menor que 1 da una respuesta MAYOR que con la que empezaste.'
+  },
+  u4b: {
+    en: 'Decide what is being shared and what it is being shared into. "How many 1/4s are in 3" is 3 ÷ 1/4; "3 shared among 4" is 3 ÷ 4.',
+    es: 'Decide qué se reparte y en qué se reparte. "Cuántos 1/4 hay en 3" es 3 ÷ 1/4; "3 repartido entre 4" es 3 ÷ 4.'
+  },
+  u4c: {
+    en: 'To divide by a fraction, multiply by its reciprocal — flip the second fraction and multiply. Then simplify.',
+    es: 'Para dividir entre una fracción, multiplica por su recíproco — invierte la segunda fracción y multiplica. Luego simplifica.'
+  },
+  u4d: {
+    en: 'Area multiplies the two sides; volume multiplies all three. Multiply the numerators together and the denominators together, then simplify.',
+    es: 'El área multiplica los dos lados; el volumen multiplica los tres. Multiplica los numeradores entre sí y los denominadores entre sí, luego simplifica.'
+  },
+  u4z: {
+    en: 'Check first whether the question is sharing something out or asking how many fit inside — that decides which number is divided by which.',
+    es: 'Comprueba primero si la pregunta reparte algo o pregunta cuántos caben dentro — eso decide qué número se divide entre cuál.'
+  },
   u5a: {
     en: 'Compare decimals place by place, left to right — tenths first, then hundredths. Longer is not bigger: 0.4 is greater than 0.39.',
     es: 'Compara los decimales lugar por lugar, de izquierda a derecha — primero las décimas, luego las centésimas. Más largo no es más grande: 0.4 es mayor que 0.39.'
