@@ -172,6 +172,16 @@ LEVELS = [
 LEVEL_THRESHOLDS = [l['xp'] for l in LEVELS]
 LEVEL_TITLES     = [''] + [l['title'] for l in LEVELS]
 LEVEL_EMOJIS     = [''] + [l['emoji'] for l in LEVELS]
+# Sanity bounds on what one round may report. The client computes round XP, so
+# these are the ceiling on a malformed or forged POST, not game balance. The
+# theoretical maximum round is 11,850 XP — 10 hard questions at 30 base, doubled
+# by iron_sword, x6 streak, x3 dragon_scale, +30/correct from magic_gem, plus the
+# finish and perfect bonuses and 620 of flat item bonuses — so 15,000 clears
+# legitimate play comfortably. Item drops max out at 5 (base + perfect + 2 from
+# adventure_pack + 1 guaranteed legendary).
+MAX_ROUND_XP    = 15000
+MAX_ROUND_ITEMS = 10
+
 # XP required to unlock each cosmetic. The client used to hold these thresholds
 # alone and the server accepted whatever it was told, so any student could equip
 # the Legend frame at 10 XP by posting to /api/character/<name>/equip. The
@@ -748,9 +758,12 @@ def question_result():
     uid     = parent_unit(str(d.get('unit', '')))
     diff    = str(d.get('difficulty', ''))
     correct = bool(d.get('correct', False))
-    name    = str(d.get('name', '')).strip()[:20]
+    name    = clean_name(d.get('name', ''))
     if uid not in set(IM_UNITS) or diff not in ('easy', 'medium', 'hard'):
         return jsonify({'ok': False, 'error': 'invalid'}), 400
+    if d.get('name') and not name:
+        # A name was supplied but is not one we would ever have stored.
+        return jsonify({'ok': False, 'error': 'invalid name'}), 400
     miss = 0 if correct else 1
     with sqlite3.connect(DB) as c:
         # Class-wide aggregate
@@ -798,6 +811,9 @@ def get_character(name):
 
 @app.route('/api/character/<name>/equip', methods=['POST'])
 def equip_cosmetic(name):
+    name = clean_name(name)
+    if not name:
+        return jsonify({'ok': False, 'error': 'invalid name'}), 400
     d     = request.get_json(force=True)
     ctype = str(d.get('type', ''))
     cid   = str(d.get('id', ''))
@@ -821,6 +837,9 @@ def equip_cosmetic(name):
 
 @app.route('/api/character/<name>/use_item', methods=['POST'])
 def use_item(name):
+    name = clean_name(name)
+    if not name:
+        return jsonify({'ok': False, 'error': 'invalid name'}), 400
     """Remove one item from a student's bag (they've committed to using it)."""
     d   = request.get_json(force=True)
     key = str(d.get('key', ''))
@@ -839,9 +858,19 @@ def use_item(name):
 
 @app.route('/api/character/<name>/reward', methods=['POST'])
 def give_reward(name):
-    d         = request.get_json(force=True)
-    xp_earned = max(0, int(d.get('xp', 0)))
-    new_items = [i for i in d.get('items', []) if i in ITEMS]
+    # This route creates the character row, so it has to apply the same name
+    # rules as /api/auth. Without this the roster could be seeded with names
+    # that NAME_RE exists to keep out.
+    name = clean_name(name)
+    if not name:
+        return jsonify({'ok': False, 'error': 'invalid name'}), 400
+    d = request.get_json(force=True)
+    try:
+        xp_earned = max(0, int(d.get('xp', 0)))
+    except (TypeError, ValueError):
+        return jsonify({'ok': False, 'error': 'invalid xp'}), 400
+    xp_earned = min(xp_earned, MAX_ROUND_XP)
+    new_items = [i for i in d.get('items', []) if i in ITEMS][:MAX_ROUND_ITEMS]
     unit_id   = str(d.get('unit', ''))   # topic played (sub-topic like 'u1a', parent 'u1'–'u9', or 'mix')
     lang      = 'es' if d.get('lang') == 'es' else 'en'
 

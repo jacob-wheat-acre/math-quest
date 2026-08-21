@@ -258,13 +258,23 @@ The bottleneck is SQLite, which serializes writes. With 30 students playing simu
 
 ```
 math-quest/
-├── app.py              ← Flask server (run this)
-├── requirements.txt    ← Python dependencies
-├── scores.db           ← Student data (auto-created, keep this!)
-└── templates/
-    ├── index.html      ← Student game (single-page app)
-    └── teacher.html    ← Teacher dashboard
+├── app.py                  ← Flask server (run this)
+├── requirements.txt        ← Python dependencies
+├── scores.db               ← Student data (auto-created, keep this — gitignored)
+├── templates/
+│   ├── index.html          ← Student game
+│   ├── _generators.js      ← Question generators (included into index.html)
+│   ├── _i18n.js            ← EN/ES strings (included into index.html)
+│   ├── _styles.css         ← Styles (included into index.html)
+│   ├── teacher.html        ← Teacher dashboard
+│   ├── teacher_login.html  ← Teacher sign-in
+│   └── display.html        ← Classroom projector board
+└── tests/
+    └── fuzz_generators.js  ← node tests/fuzz_generators.js
 ```
+
+The database location can be overridden with the `MATHQUEST_DB` environment
+variable; it defaults to the OS user-data folder.
 
 ---
 
