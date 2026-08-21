@@ -354,116 +354,16 @@ function reRenderGameQuestion(){
 const LEVELS = {{ levels|tojson }};
 
 // IM 6th Grade units (exact names from Illustrative Mathematics)
-const UNIT_GROUPS = [
-  {id:'u1', num:'6.1', name:'Area and Surface Area',      name_es:'Área y Superficie',              icon:'📐', color:'#4ade80',
-   en:'https://accessim.org/6-8/grade-6/unit-1?a=student',
-   es:'https://accessim.org/6-8-spanish/grade-6/unit-1?a=student&lang=es'},
-  {id:'u2', num:'6.2', name:'Introducing Ratios',          name_es:'Introducción a las Razones',     icon:'⚖️', color:'#00d4aa',
-   en:'https://accessim.org/6-8/grade-6/unit-2?a=student',
-   es:'https://accessim.org/6-8-spanish/grade-6/unit-2?a=student&lang=es'},
-  {id:'u3', num:'6.3', name:'Unit Rates and Percentages',  name_es:'Tasas Unitarias y Porcentajes',  icon:'💯', color:'#f59e0b',
-   en:'https://accessim.org/6-8/grade-6/unit-3?a=student',
-   es:'https://accessim.org/6-8-spanish/grade-6/unit-3?a=student&lang=es'},
-  {id:'u4', num:'6.4', name:'Dividing Fractions',          name_es:'División de Fracciones',         icon:'🍕', color:'#ff6b35',
-   en:'https://accessim.org/6-8/grade-6/unit-4?a=student',
-   es:'https://accessim.org/6-8-spanish/grade-6/unit-4?a=student&lang=es'},
-  {id:'u5', num:'6.5', name:'Arithmetic in Base Ten',      name_es:'Aritmética en Base Diez',        icon:'🔢', color:'#ec4899',
-   en:'https://accessim.org/6-8/grade-6/unit-5?a=student',
-   es:'https://accessim.org/6-8-spanish/grade-6/unit-5?a=student&lang=es'},
-  {id:'u6', num:'6.6', name:'Expressions and Equations',   name_es:'Expresiones y Ecuaciones',       icon:'🔮', color:'#a855f7',
-   en:'https://accessim.org/6-8/grade-6/unit-6?a=student',
-   es:'https://accessim.org/6-8-spanish/grade-6/unit-6?a=student&lang=es'},
-  {id:'u7', num:'6.7', name:'Rational Numbers',            name_es:'Números Racionales',             icon:'🧭', color:'#60a5fa',
-   en:'https://accessim.org/6-8/grade-6/unit-7?a=student',
-   es:'https://accessim.org/6-8-spanish/grade-6/unit-7?a=student&lang=es'},
-  {id:'u8', num:'6.8', name:'Data Sets and Distributions', name_es:'Conjuntos de Datos y Distribuciones', icon:'📊', color:'#c084fc',
-   en:'https://accessim.org/6-8/grade-6/unit-8?a=student',
-   es:'https://accessim.org/6-8-spanish/grade-6/unit-8?a=student&lang=es'},
-  {id:'u9', num:'6.9', name:'Putting It All Together',     name_es:'Poniéndolo Todo Junto',          icon:'🌟', color:'#fbbf24',
-   en:'https://accessim.org/6-8/grade-6/unit-9?a=student',
-   es:'https://accessim.org/6-8-spanish/grade-6/unit-9?a=student&lang=es'},
-];
+// Injected from app.py's UNITS catalog — the single source of truth shared
+// with the teacher dashboard and the server's own unit validation.
+const UNIT_GROUPS = {{ unit_groups|tojson }};
 
-const IM_UNITS = [
-  // ── Unit 6.1 ────────────────────────────────────────────────────
-  {id:'u1a',parent:'u1',name:'Reasoning to Find Area',          name_es:'Razonamiento para Hallar el Área',    icon:'📐',color:'#4ade80',desc:'Count squares, decompose shapes to find area',          desc_es:'Cuenta cuadrados y descompone figuras para hallar el área'},
-  {id:'u1b',parent:'u1',name:'Parallelograms',                  name_es:'Paralelogramos',                      icon:'📐',color:'#4ade80',desc:'Area = base × height',                                  desc_es:'Área = base × altura'},
-  {id:'u1c',parent:'u1',name:'Triangles',                       name_es:'Triángulos',                          icon:'📐',color:'#4ade80',desc:'Area = ½ × base × height',                              desc_es:'Área = ½ × base × altura'},
-  {id:'u1d',parent:'u1',name:'Polygons',                        name_es:'Polígonos',                           icon:'📐',color:'#4ade80',desc:'Composite shapes and trapezoids',                       desc_es:'Figuras compuestas y trapezoides'},
-  {id:'u1e',parent:'u1',name:'Surface Area',                    name_es:'Área de Superficie',                  icon:'📐',color:'#4ade80',desc:'Surface area of 3D figures',                            desc_es:'Área de superficie de figuras 3D'},
-  {id:'u1f',parent:'u1',name:'Squares and Cubes',               name_es:'Cuadrados y Cubos',                   icon:'📐',color:'#4ade80',desc:'Area of squares and volume of cubes',                   desc_es:'Área de cuadrados y volumen de cubos'},
-  {id:'u1z',parent:'u1',name:"Let's Put it to Work",            name_es:'A Ponerlo en Práctica',               icon:'📐',color:'#4ade80',desc:'Mixed area and surface area applications',               desc_es:'Aplicaciones mixtas de área y área de superficie'},
-  // ── Unit 6.2 ────────────────────────────────────────────────────
-  {id:'u2a',parent:'u2',name:'What Are Ratios?',                name_es:'¿Qué Son las Razones?',               icon:'⚖️',color:'#00d4aa',desc:'Ratio notation and meaning',                          desc_es:'Notación y significado de razones'},
-  {id:'u2b',parent:'u2',name:'Equivalent Ratios',               name_es:'Razones Equivalentes',                icon:'⚖️',color:'#00d4aa',desc:'Scale ratios up and down',                            desc_es:'Escala razones hacia arriba y hacia abajo'},
-  {id:'u2c',parent:'u2',name:'Representing Equivalent Ratios',  name_es:'Representar Razones Equivalentes',    icon:'⚖️',color:'#00d4aa',desc:'Ratio tables and double number lines',                 desc_es:'Tablas de razones y rectas dobles'},
-  {id:'u2d',parent:'u2',name:'Solving Ratio & Rate Problems',   name_es:'Resolver Problemas de Razones',       icon:'⚖️',color:'#00d4aa',desc:'Use ratios to solve real-world problems',              desc_es:'Usa razones para resolver problemas del mundo real'},
-  {id:'u2e',parent:'u2',name:'Part-Part-Whole Ratios',          name_es:'Razones Parte-Parte-Todo',            icon:'⚖️',color:'#00d4aa',desc:'Ratios that describe parts of a whole',               desc_es:'Razones que describen partes de un todo'},
-  {id:'u2z',parent:'u2',name:"Let's Put it to Work",            name_es:'A Ponerlo en Práctica',               icon:'⚖️',color:'#00d4aa',desc:'Mixed ratio applications',                            desc_es:'Aplicaciones mixtas de razones'},
-  // ── Unit 6.3 ────────────────────────────────────────────────────
-  {id:'u3a',parent:'u3',name:'The Burj Khalifa',                name_es:'El Burj Khalifa',                     icon:'💯',color:'#f59e0b',desc:'Unit rates in real-world contexts',                     desc_es:'Tasas unitarias en contextos del mundo real'},
-  {id:'u3b',parent:'u3',name:'Unit Conversion',                 name_es:'Conversión de Unidades',              icon:'💯',color:'#f59e0b',desc:'Convert measurements using unit rates',                  desc_es:'Convierte medidas usando tasas unitarias'},
-  {id:'u3c',parent:'u3',name:'Rates',                           name_es:'Tasas',                               icon:'💯',color:'#f59e0b',desc:'Calculate and compare rates',                           desc_es:'Calcula y compara tasas'},
-  {id:'u3d',parent:'u3',name:'Percentages',                     name_es:'Porcentajes',                         icon:'💯',color:'#f59e0b',desc:'Find percent of a number and the whole',                desc_es:'Halla el porcentaje de un número y el total'},
-  {id:'u3z',parent:'u3',name:"Let's Put it to Work",            name_es:'A Ponerlo en Práctica',               icon:'💯',color:'#f59e0b',desc:'Mixed rates and percentages applications',               desc_es:'Aplicaciones mixtas de tasas y porcentajes'},
-  // ── Unit 6.4 ────────────────────────────────────────────────────
-  {id:'u4a',parent:'u4',name:'Making Sense of Division',        name_es:'Comprendiendo la División',           icon:'🍕',color:'#ff6b35',desc:'What does division mean for fractions?',               desc_es:'¿Qué significa dividir fracciones?'},
-  {id:'u4b',parent:'u4',name:'Meanings of Fraction Division',   name_es:'Significados de la División',         icon:'🍕',color:'#ff6b35',desc:'How many groups? How much per group?',                  desc_es:'¿Cuántos grupos? ¿Cuánto por grupo?'},
-  {id:'u4c',parent:'u4',name:'Algorithm for Fraction Division', name_es:'Algoritmo de División',               icon:'🍕',color:'#ff6b35',desc:'Multiply by the reciprocal',                            desc_es:'Multiplica por el recíproco'},
-  {id:'u4d',parent:'u4',name:'Fractions in Lengths, Areas & Volumes',name_es:'Fracciones en Medidas',         icon:'🍕',color:'#ff6b35',desc:'Apply fraction division to measurement',                desc_es:'Aplica la división de fracciones a mediciones'},
-  {id:'u4z',parent:'u4',name:"Let's Put it to Work",            name_es:'A Ponerlo en Práctica',               icon:'🍕',color:'#ff6b35',desc:'Mixed fraction division applications',                  desc_es:'Aplicaciones mixtas de división de fracciones'},
-  // ── Unit 6.5 ────────────────────────────────────────────────────
-  {id:'u5a',parent:'u5',name:'Warming Up to Decimals',          name_es:'Calentando con Decimales',            icon:'🔢',color:'#ec4899',desc:'Place value, comparing, and rounding decimals',         desc_es:'Valor posicional, comparación y redondeo de decimales'},
-  {id:'u5b',parent:'u5',name:'Adding & Subtracting Decimals',   name_es:'Suma y Resta de Decimales',           icon:'🔢',color:'#ec4899',desc:'Add and subtract decimal numbers',                      desc_es:'Suma y resta números decimales'},
-  {id:'u5c',parent:'u5',name:'Multiplying Decimals',            name_es:'Multiplicación de Decimales',         icon:'🔢',color:'#ec4899',desc:'Multiply decimals by whole numbers and decimals',       desc_es:'Multiplica decimales por enteros y por decimales'},
-  {id:'u5d',parent:'u5',name:'Dividing Decimals',               name_es:'División de Decimales',               icon:'🔢',color:'#ec4899',desc:'Divide decimal numbers',                               desc_es:'Divide números decimales'},
-  {id:'u5z',parent:'u5',name:"Let's Put it to Work",            name_es:'A Ponerlo en Práctica',               icon:'🔢',color:'#ec4899',desc:'Mixed decimal arithmetic applications',                 desc_es:'Aplicaciones mixtas de aritmética con decimales'},
-  // ── Unit 6.6 ────────────────────────────────────────────────────
-  {id:'u6a',parent:'u6',name:'Equations in One Variable',       name_es:'Ecuaciones en Una Variable',          icon:'🔮',color:'#a855f7',desc:'Write and solve one-variable equations',               desc_es:'Escribe y resuelve ecuaciones de una variable'},
-  {id:'u6b',parent:'u6',name:'Equal and Equivalent',            name_es:'Igual y Equivalente',                 icon:'🔮',color:'#a855f7',desc:'Equivalent expressions and properties',                desc_es:'Expresiones equivalentes y propiedades'},
-  {id:'u6c',parent:'u6',name:'Expressions with Exponents',      name_es:'Expresiones con Exponentes',          icon:'🔮',color:'#a855f7',desc:'Evaluate and write expressions with exponents',         desc_es:'Evalúa y escribe expresiones con exponentes'},
-  {id:'u6d',parent:'u6',name:'Relationships Between Quantities',name_es:'Relaciones Entre Cantidades',         icon:'🔮',color:'#a855f7',desc:'Tables, equations, and rules for relationships',         desc_es:'Tablas, ecuaciones y reglas para relaciones'},
-  // ── Unit 6.7 ────────────────────────────────────────────────────
-  {id:'u7a',parent:'u7',name:'Negative Numbers & Absolute Value',name_es:'Números Negativos y Valor Absoluto', icon:'🧭',color:'#60a5fa',desc:'Compare, order, and find absolute value',              desc_es:'Compara, ordena y halla el valor absoluto'},
-  {id:'u7b',parent:'u7',name:'Inequalities',                    name_es:'Desigualdades',                       icon:'🧭',color:'#60a5fa',desc:'Write and interpret inequalities',                     desc_es:'Escribe e interpreta desigualdades'},
-  {id:'u7c',parent:'u7',name:'The Coordinate Plane',            name_es:'El Plano de Coordenadas',             icon:'🧭',color:'#60a5fa',desc:'Plot and identify points in all four quadrants',       desc_es:'Grafica e identifica puntos en los cuatro cuadrantes'},
-  {id:'u7d',parent:'u7',name:'Common Factors & Multiples',      name_es:'Factores y Múltiplos Comunes',        icon:'🧭',color:'#60a5fa',desc:'GCF, LCM, and the distributive property',              desc_es:'MCD, MCM y la propiedad distributiva'},
-  // ── Unit 6.8 ────────────────────────────────────────────────────
-  {id:'u8a',parent:'u8',name:'Data, Variability & Statistical Questions',name_es:'Datos y Preguntas Estadísticas',icon:'📊',color:'#c084fc',desc:'Identify statistical vs. non-statistical questions',desc_es:'Identifica preguntas estadísticas vs. no estadísticas'},
-  {id:'u8b',parent:'u8',name:'Dot Plots & Histograms',          name_es:'Diagramas de Puntos e Histogramas',   icon:'📊',color:'#c084fc',desc:'Read and interpret data displays',                     desc_es:'Lee e interpreta representaciones de datos'},
-  {id:'u8c',parent:'u8',name:'Mean and MAD',                    name_es:'Media y DAM',                         icon:'📊',color:'#c084fc',desc:'Calculate mean and mean absolute deviation',           desc_es:'Calcula la media y la desviación absoluta media'},
-  {id:'u8d',parent:'u8',name:'Median and IQR',                  name_es:'Mediana y RIC',                       icon:'📊',color:'#c084fc',desc:'Find median, quartiles, and interquartile range',      desc_es:'Halla la mediana, cuartiles y rango intercuartílico'},
-  {id:'u8z',parent:'u8',name:"Let's Put it to Work",            name_es:'A Ponerlo en Práctica',               icon:'📊',color:'#c084fc',desc:'Mixed data and statistics problems',                   desc_es:'Problemas mixtos de datos y estadística'},
-  // ── Unit 6.9 ────────────────────────────────────────────────────
-  {id:'u9a',parent:'u9',name:'Making Connections',              name_es:'Haciendo Conexiones',                 icon:'🌟',color:'#fbbf24',desc:'Cross-unit review — all 6th grade skills',             desc_es:'Repaso general de todas las habilidades de 6.º grado'},
-];
+// Sub-topics, also from app.py's UNITS catalog. Each inherits its parent's
+// icon and colour.
+const IM_UNITS = {{ sub_topics|tojson }};
 
-const ITEMS = {
-  health_potion:  {name:'Health Potion',     name_es:'Poción de Salud',        emoji:'🧪', rarity:'common'},
-  gold_coin:      {name:'Gold Coin',          name_es:'Moneda de Oro',          emoji:'🪙', rarity:'common'},
-  trail_bread:    {name:'Trail Bread',        name_es:'Pan del Camino',         emoji:'🍞', rarity:'common'},
-  firewood:       {name:'Firewood',           name_es:'Leña',                   emoji:'🪵', rarity:'common'},
-  adventure_pack: {name:'Adventure Pack',     name_es:'Mochila de Aventura',    emoji:'🎒', rarity:'common'},
-  rope:           {name:'Sturdy Rope',        name_es:'Cuerda Resistente',      emoji:'🧶', rarity:'common'},
-  iron_sword:     {name:'Iron Sword',         name_es:'Espada de Hierro',       emoji:'🗡️', rarity:'uncommon'},
-  wooden_shield:  {name:'Wooden Shield',      name_es:'Escudo de Madera',       emoji:'🛡️', rarity:'uncommon'},
-  wizard_hat:     {name:'Wizard Hat',         name_es:'Sombrero de Mago',       emoji:'🎩', rarity:'uncommon'},
-  spell_book:     {name:'Spell Book',         name_es:'Libro de Hechizos',      emoji:'📖', rarity:'uncommon'},
-  compass:        {name:'Compass',            name_es:'Brújula',                emoji:'🧭', rarity:'uncommon'},
-  magic_wand:     {name:'Magic Wand',         name_es:'Varita Mágica',          emoji:'🪄', rarity:'uncommon'},
-  lantern:        {name:'Enchanted Lantern',  name_es:'Linterna Encantada',     emoji:'🏮', rarity:'uncommon'},
-  leather_helm:   {name:'Leather Helmet',     name_es:'Casco de Cuero',         emoji:'⛑️', rarity:'uncommon'},
-  crystal_orb:    {name:'Crystal Orb',        name_es:'Orbe de Cristal',        emoji:'🔮', rarity:'rare'},
-  silver_crown:   {name:'Silver Crown',       name_es:'Corona de Plata',        emoji:'👑', rarity:'rare'},
-  steel_sword:    {name:'Steel Sword',        name_es:'Espada de Acero',        emoji:'⚔️', rarity:'rare'},
-  magic_gem:      {name:'Magic Gem',          name_es:'Gema Mágica',            emoji:'💎', rarity:'rare'},
-  treasure_map:   {name:'Treasure Map',       name_es:'Mapa del Tesoro',        emoji:'🗺️', rarity:'rare'},
-  iron_armor:     {name:'Iron Armor',         name_es:'Armadura de Hierro',     emoji:'🦺', rarity:'rare'},
-  dragon_scale:   {name:'Dragon Scale',       name_es:'Escama de Dragón',       emoji:'🐉', rarity:'legendary'},
-  star_fragment:  {name:'Star Fragment',      name_es:'Fragmento de Estrella',  emoji:'🌟', rarity:'legendary'},
-  mystic_amulet:  {name:'Mystic Amulet',      name_es:'Amuleto Místico',        emoji:'🧿', rarity:'legendary'},
-  enchanted_helm: {name:'Enchanted Helmet',   name_es:'Casco Encantado',        emoji:'🪖', rarity:'legendary'},
-};
+// Injected from app.py's ITEMS catalog.
+const ITEMS = {{ items|tojson }};
 const BY_RARITY = {};
 for(const [k,v] of Object.entries(ITEMS))(BY_RARITY[v.rarity]=BY_RARITY[v.rarity]||[]).push(k);
 
@@ -587,16 +487,9 @@ const THEMES = {
           '--accent':'#f59e0b','--text':'#fff8e0','--muted':'#8a7030'},
     bgImage:'radial-gradient(ellipse at 15% 10%,rgba(245,158,11,.16) 0%,transparent 55%),radial-gradient(ellipse at 85% 85%,rgba(255,107,53,.09) 0%,transparent 55%)' },
 };
-const AVATARS = [
-  {id:'auto',   emoji:null,  name:'Auto (Level)',  name_es:'Auto (Nivel)'},
-  {id:'knight', emoji:'⚔️', name:'Knight',         name_es:'Caballero'},
-  {id:'archer', emoji:'🏹', name:'Archer',          name_es:'Arquero'},
-  {id:'mage',   emoji:'🔮', name:'Mage',            name_es:'Mago'},
-  {id:'wizard', emoji:'🧙', name:'Wizard',          name_es:'Brujo'},
-  {id:'bard',   emoji:'🎭', name:'Bard',            name_es:'Bardo'},
-  {id:'dragon', emoji:'🐉', name:'Dragon Rider',    name_es:'Jinete de Dragón'},
-  {id:'legend', emoji:'🌟', name:'Legend',          name_es:'Leyenda'},
-];
+// Injected from app.py's AVATARS catalog — the same table the display board
+// renders from, so a student's chosen avatar looks the same everywhere.
+const AVATARS = {{ avatars|tojson }};
 const FRAMES = [
   {id:'none',   name:'No Frame', name_es:'Sin Marco', icon:'✕'},
   {id:'silver', name:'Silver',   name_es:'Plata',     icon:'🥈'},

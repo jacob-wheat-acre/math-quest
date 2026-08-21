@@ -95,31 +95,56 @@ def teacher_logout():
     return redirect('/teacher/login')
 
 # ── Item catalog ─────────────────────────────────────────────
+# Item catalog. Shared with the client, which used to keep its own copy.
 ITEMS = {
-    'health_potion':  {'name': 'Health Potion',      'emoji': '🧪', 'rarity': 'common'},
-    'gold_coin':      {'name': 'Gold Coin',           'emoji': '🪙', 'rarity': 'common'},
-    'trail_bread':    {'name': 'Trail Bread',         'emoji': '🍞', 'rarity': 'common'},
-    'firewood':       {'name': 'Firewood',            'emoji': '🪵', 'rarity': 'common'},
-    'adventure_pack': {'name': 'Adventure Pack',      'emoji': '🎒', 'rarity': 'common'},
-    'rope':           {'name': 'Sturdy Rope',         'emoji': '🧶', 'rarity': 'common'},
-    'iron_sword':     {'name': 'Iron Sword',          'emoji': '🗡️', 'rarity': 'uncommon'},
-    'wooden_shield':  {'name': 'Wooden Shield',       'emoji': '🛡️', 'rarity': 'uncommon'},
-    'wizard_hat':     {'name': 'Wizard Hat',          'emoji': '🎩', 'rarity': 'uncommon'},
-    'spell_book':     {'name': 'Spell Book',          'emoji': '📖', 'rarity': 'uncommon'},
-    'compass':        {'name': 'Compass',             'emoji': '🧭', 'rarity': 'uncommon'},
-    'magic_wand':     {'name': 'Magic Wand',          'emoji': '🪄', 'rarity': 'uncommon'},
-    'lantern':        {'name': 'Enchanted Lantern',   'emoji': '🏮', 'rarity': 'uncommon'},
-    'leather_helm':   {'name': 'Leather Helmet',      'emoji': '⛑️', 'rarity': 'uncommon'},
-    'crystal_orb':    {'name': 'Crystal Orb',         'emoji': '🔮', 'rarity': 'rare'},
-    'silver_crown':   {'name': 'Silver Crown',        'emoji': '👑', 'rarity': 'rare'},
-    'steel_sword':    {'name': 'Steel Sword',         'emoji': '⚔️', 'rarity': 'rare'},
-    'magic_gem':      {'name': 'Magic Gem',           'emoji': '💎', 'rarity': 'rare'},
-    'treasure_map':   {'name': 'Treasure Map',        'emoji': '🗺️', 'rarity': 'rare'},
-    'iron_armor':     {'name': 'Iron Armor',          'emoji': '🦺', 'rarity': 'rare'},
-    'dragon_scale':   {'name': 'Dragon Scale',        'emoji': '🐉', 'rarity': 'legendary'},
-    'star_fragment':  {'name': 'Star Fragment',       'emoji': '🌟', 'rarity': 'legendary'},
-    'mystic_amulet':  {'name': 'Mystic Amulet',       'emoji': '🧿', 'rarity': 'legendary'},
-    'enchanted_helm': {'name': 'Enchanted Helmet',    'emoji': '🪖', 'rarity': 'legendary'},
+    "health_potion":  {'name': "Health Potion", 'name_es': "Poción de Salud",
+                       'emoji': "🧪", 'rarity': "common"},
+    "gold_coin":      {'name': "Gold Coin", 'name_es': "Moneda de Oro",
+                       'emoji': "🪙", 'rarity': "common"},
+    "trail_bread":    {'name': "Trail Bread", 'name_es': "Pan del Camino",
+                       'emoji': "🍞", 'rarity': "common"},
+    "firewood":       {'name': "Firewood", 'name_es': "Leña",
+                       'emoji': "🪵", 'rarity': "common"},
+    "adventure_pack": {'name': "Adventure Pack", 'name_es': "Mochila de Aventura",
+                       'emoji': "🎒", 'rarity': "common"},
+    "rope":           {'name': "Sturdy Rope", 'name_es': "Cuerda Resistente",
+                       'emoji': "🧶", 'rarity': "common"},
+    "iron_sword":     {'name': "Iron Sword", 'name_es': "Espada de Hierro",
+                       'emoji': "🗡️", 'rarity': "uncommon"},
+    "wooden_shield":  {'name': "Wooden Shield", 'name_es': "Escudo de Madera",
+                       'emoji': "🛡️", 'rarity': "uncommon"},
+    "wizard_hat":     {'name': "Wizard Hat", 'name_es': "Sombrero de Mago",
+                       'emoji': "🎩", 'rarity': "uncommon"},
+    "spell_book":     {'name': "Spell Book", 'name_es': "Libro de Hechizos",
+                       'emoji': "📖", 'rarity': "uncommon"},
+    "compass":        {'name': "Compass", 'name_es': "Brújula",
+                       'emoji': "🧭", 'rarity': "uncommon"},
+    "magic_wand":     {'name': "Magic Wand", 'name_es': "Varita Mágica",
+                       'emoji': "🪄", 'rarity': "uncommon"},
+    "lantern":        {'name': "Enchanted Lantern", 'name_es': "Linterna Encantada",
+                       'emoji': "🏮", 'rarity': "uncommon"},
+    "leather_helm":   {'name': "Leather Helmet", 'name_es': "Casco de Cuero",
+                       'emoji': "⛑️", 'rarity': "uncommon"},
+    "crystal_orb":    {'name': "Crystal Orb", 'name_es': "Orbe de Cristal",
+                       'emoji': "🔮", 'rarity': "rare"},
+    "silver_crown":   {'name': "Silver Crown", 'name_es': "Corona de Plata",
+                       'emoji': "👑", 'rarity': "rare"},
+    "steel_sword":    {'name': "Steel Sword", 'name_es': "Espada de Acero",
+                       'emoji': "⚔️", 'rarity': "rare"},
+    "magic_gem":      {'name': "Magic Gem", 'name_es': "Gema Mágica",
+                       'emoji': "💎", 'rarity': "rare"},
+    "treasure_map":   {'name': "Treasure Map", 'name_es': "Mapa del Tesoro",
+                       'emoji': "🗺️", 'rarity': "rare"},
+    "iron_armor":     {'name': "Iron Armor", 'name_es': "Armadura de Hierro",
+                       'emoji': "🦺", 'rarity': "rare"},
+    "dragon_scale":   {'name': "Dragon Scale", 'name_es': "Escama de Dragón",
+                       'emoji': "🐉", 'rarity': "legendary"},
+    "star_fragment":  {'name': "Star Fragment", 'name_es': "Fragmento de Estrella",
+                       'emoji': "🌟", 'rarity': "legendary"},
+    "mystic_amulet":  {'name': "Mystic Amulet", 'name_es': "Amuleto Místico",
+                       'emoji': "🧿", 'rarity': "legendary"},
+    "enchanted_helm": {'name': "Enchanted Helmet", 'name_es': "Casco Encantado",
+                       'emoji': "🪖", 'rarity': "legendary"},
 }
 BY_RARITY = {r: [k for k, v in ITEMS.items() if v['rarity'] == r]
              for r in ['common', 'uncommon', 'rare', 'legendary']}
@@ -161,14 +186,22 @@ COSMETICS = {
                'legend': 34500},
 }
 
-AV_EMOJIS     = {'knight': '🤺', 'archer': '🏹', 'mage': '🧙', 'wizard': '🧙‍♀️',
-                 'bard': '🎭', 'dragon': '🐉', 'legend': '🌟'}
+# Avatar catalog. The client used to own this table and the two had drifted:
+# knight, mage and wizard rendered as different emoji on the display board than
+# in the wardrobe where the student chose them. The student-facing emoji win.
+AVATARS = [
+    {'id': "auto", 'emoji': None, 'name': "Auto (Level)", 'name_es': "Auto (Nivel)"},
+    {'id': "knight", 'emoji': "⚔️", 'name': "Knight", 'name_es': "Caballero"},
+    {'id': "archer", 'emoji': "🏹", 'name': "Archer", 'name_es': "Arquero"},
+    {'id': "mage", 'emoji': "🔮", 'name': "Mage", 'name_es': "Mago"},
+    {'id': "wizard", 'emoji': "🧙", 'name': "Wizard", 'name_es': "Brujo"},
+    {'id': "bard", 'emoji': "🎭", 'name': "Bard", 'name_es': "Bardo"},
+    {'id': "dragon", 'emoji': "🐉", 'name': "Dragon Rider", 'name_es': "Jinete de Dragón"},
+    {'id': "legend", 'emoji': "🌟", 'name': "Legend", 'name_es': "Leyenda"},
+]
+# 'auto' has no emoji of its own — char_emoji falls back to the level emoji.
+AV_EMOJIS = {a['id']: a['emoji'] for a in AVATARS if a['emoji']}
 
-# All valid IM unit IDs. u9 ("Putting It All Together") is included: it is a
-# real unit students play, so its question results must validate and its XP must
-# be credited. Leaving it out silently 400'd every u9 answer and kept u9 out of
-# unit XP, diagnostics and the guild's By Topic board.
-IM_UNITS = [f'u{i}' for i in range(1, 10)]
 
 def parent_unit(uid):
     """Map a sub-topic ID to its parent unit ('u1a' -> 'u1'); pass others through.
@@ -179,18 +212,259 @@ def parent_unit(uid):
     m = re.match(r'^(u\d+)[a-z]$', uid)
     return m.group(1) if m else uid
 
-# IM unit metadata for diagnostics display
-IM_UNIT_META = {
-    'u1': (1, 'Area and Surface Area',       '📐'),
-    'u2': (2, 'Introducing Ratios',           '⚖️'),
-    'u3': (3, 'Unit Rates and Percentages',  '💯'),
-    'u4': (4, 'Dividing Fractions',           '🍕'),
-    'u5': (5, 'Arithmetic in Base Ten',       '🔢'),
-    'u6': (6, 'Expressions and Equations',   '🔮'),
-    'u7': (7, 'Rational Numbers',            '🧭'),
-    'u8': (8, 'Data Sets and Distributions', '📊'),
-    'u9': (9, 'Putting It All Together',   '🌟'),
-}
+# ── IM unit catalog ──────────────────────────────────────────
+# The single source of truth for units and sub-topics. This data used to
+# exist in four places — IM_UNIT_META here, UNIT_GROUPS and IM_UNITS in
+# index.html, and a `{% set unit_groups %}` block inside teacher.html — and
+# they had drifted: 26 of the 42 sub-topic names on the teacher dashboard
+# disagreed with what students saw. Everything below is derived from this.
+UNITS = [
+    {'id': "u1", 'num': "6.1", 'name': "Area and Surface Area",
+     'name_es': "Área y Superficie",
+     'icon': "📐", 'color': "#4ade80",
+     'en': "https://accessim.org/6-8/grade-6/unit-1?a=student",
+     'es': "https://accessim.org/6-8-spanish/grade-6/unit-1?a=student&lang=es",
+     'subs': [
+        {'id': "u1a", 'name': "Reasoning to Find Area",
+         'name_es': "Razonamiento para Hallar el Área",
+         'desc': "Count squares, decompose shapes to find area",
+         'desc_es': "Cuenta cuadrados y descompone figuras para hallar el área"},
+        {'id': "u1b", 'name': "Parallelograms",
+         'name_es': "Paralelogramos",
+         'desc': "Area = base × height",
+         'desc_es': "Área = base × altura"},
+        {'id': "u1c", 'name': "Triangles",
+         'name_es': "Triángulos",
+         'desc': "Area = ½ × base × height",
+         'desc_es': "Área = ½ × base × altura"},
+        {'id': "u1d", 'name': "Polygons",
+         'name_es': "Polígonos",
+         'desc': "Composite shapes and trapezoids",
+         'desc_es': "Figuras compuestas y trapezoides"},
+        {'id': "u1e", 'name': "Surface Area",
+         'name_es': "Área de Superficie",
+         'desc': "Surface area of 3D figures",
+         'desc_es': "Área de superficie de figuras 3D"},
+        {'id': "u1f", 'name': "Squares and Cubes",
+         'name_es': "Cuadrados y Cubos",
+         'desc': "Area of squares and volume of cubes",
+         'desc_es': "Área de cuadrados y volumen de cubos"},
+        {'id': "u1z", 'name': "Let's Put it to Work",
+         'name_es': "A Ponerlo en Práctica",
+         'desc': "Mixed area and surface area applications",
+         'desc_es': "Aplicaciones mixtas de área y área de superficie"},
+     ]},
+    {'id': "u2", 'num': "6.2", 'name': "Introducing Ratios",
+     'name_es': "Introducción a las Razones",
+     'icon': "⚖️", 'color': "#00d4aa",
+     'en': "https://accessim.org/6-8/grade-6/unit-2?a=student",
+     'es': "https://accessim.org/6-8-spanish/grade-6/unit-2?a=student&lang=es",
+     'subs': [
+        {'id': "u2a", 'name': "What Are Ratios?",
+         'name_es': "¿Qué Son las Razones?",
+         'desc': "Ratio notation and meaning",
+         'desc_es': "Notación y significado de razones"},
+        {'id': "u2b", 'name': "Equivalent Ratios",
+         'name_es': "Razones Equivalentes",
+         'desc': "Scale ratios up and down",
+         'desc_es': "Escala razones hacia arriba y hacia abajo"},
+        {'id': "u2c", 'name': "Representing Equivalent Ratios",
+         'name_es': "Representar Razones Equivalentes",
+         'desc': "Ratio tables and double number lines",
+         'desc_es': "Tablas de razones y rectas dobles"},
+        {'id': "u2d", 'name': "Solving Ratio & Rate Problems",
+         'name_es': "Resolver Problemas de Razones",
+         'desc': "Use ratios to solve real-world problems",
+         'desc_es': "Usa razones para resolver problemas del mundo real"},
+        {'id': "u2e", 'name': "Part-Part-Whole Ratios",
+         'name_es': "Razones Parte-Parte-Todo",
+         'desc': "Ratios that describe parts of a whole",
+         'desc_es': "Razones que describen partes de un todo"},
+        {'id': "u2z", 'name': "Let's Put it to Work",
+         'name_es': "A Ponerlo en Práctica",
+         'desc': "Mixed ratio applications",
+         'desc_es': "Aplicaciones mixtas de razones"},
+     ]},
+    {'id': "u3", 'num': "6.3", 'name': "Unit Rates and Percentages",
+     'name_es': "Tasas Unitarias y Porcentajes",
+     'icon': "💯", 'color': "#f59e0b",
+     'en': "https://accessim.org/6-8/grade-6/unit-3?a=student",
+     'es': "https://accessim.org/6-8-spanish/grade-6/unit-3?a=student&lang=es",
+     'subs': [
+        {'id': "u3a", 'name': "The Burj Khalifa",
+         'name_es': "El Burj Khalifa",
+         'desc': "Unit rates in real-world contexts",
+         'desc_es': "Tasas unitarias en contextos del mundo real"},
+        {'id': "u3b", 'name': "Unit Conversion",
+         'name_es': "Conversión de Unidades",
+         'desc': "Convert measurements using unit rates",
+         'desc_es': "Convierte medidas usando tasas unitarias"},
+        {'id': "u3c", 'name': "Rates",
+         'name_es': "Tasas",
+         'desc': "Calculate and compare rates",
+         'desc_es': "Calcula y compara tasas"},
+        {'id': "u3d", 'name': "Percentages",
+         'name_es': "Porcentajes",
+         'desc': "Find percent of a number and the whole",
+         'desc_es': "Halla el porcentaje de un número y el total"},
+        {'id': "u3z", 'name': "Let's Put it to Work",
+         'name_es': "A Ponerlo en Práctica",
+         'desc': "Mixed rates and percentages applications",
+         'desc_es': "Aplicaciones mixtas de tasas y porcentajes"},
+     ]},
+    {'id': "u4", 'num': "6.4", 'name': "Dividing Fractions",
+     'name_es': "División de Fracciones",
+     'icon': "🍕", 'color': "#ff6b35",
+     'en': "https://accessim.org/6-8/grade-6/unit-4?a=student",
+     'es': "https://accessim.org/6-8-spanish/grade-6/unit-4?a=student&lang=es",
+     'subs': [
+        {'id': "u4a", 'name': "Making Sense of Division",
+         'name_es': "Comprendiendo la División",
+         'desc': "What does division mean for fractions?",
+         'desc_es': "¿Qué significa dividir fracciones?"},
+        {'id': "u4b", 'name': "Meanings of Fraction Division",
+         'name_es': "Significados de la División",
+         'desc': "How many groups? How much per group?",
+         'desc_es': "¿Cuántos grupos? ¿Cuánto por grupo?"},
+        {'id': "u4c", 'name': "Algorithm for Fraction Division",
+         'name_es': "Algoritmo de División",
+         'desc': "Multiply by the reciprocal",
+         'desc_es': "Multiplica por el recíproco"},
+        {'id': "u4d", 'name': "Fractions in Lengths, Areas & Volumes",
+         'name_es': "Fracciones en Medidas",
+         'desc': "Apply fraction division to measurement",
+         'desc_es': "Aplica la división de fracciones a mediciones"},
+        {'id': "u4z", 'name': "Let's Put it to Work",
+         'name_es': "A Ponerlo en Práctica",
+         'desc': "Mixed fraction division applications",
+         'desc_es': "Aplicaciones mixtas de división de fracciones"},
+     ]},
+    {'id': "u5", 'num': "6.5", 'name': "Arithmetic in Base Ten",
+     'name_es': "Aritmética en Base Diez",
+     'icon': "🔢", 'color': "#ec4899",
+     'en': "https://accessim.org/6-8/grade-6/unit-5?a=student",
+     'es': "https://accessim.org/6-8-spanish/grade-6/unit-5?a=student&lang=es",
+     'subs': [
+        {'id': "u5a", 'name': "Warming Up to Decimals",
+         'name_es': "Calentando con Decimales",
+         'desc': "Place value, comparing, and rounding decimals",
+         'desc_es': "Valor posicional, comparación y redondeo de decimales"},
+        {'id': "u5b", 'name': "Adding & Subtracting Decimals",
+         'name_es': "Suma y Resta de Decimales",
+         'desc': "Add and subtract decimal numbers",
+         'desc_es': "Suma y resta números decimales"},
+        {'id': "u5c", 'name': "Multiplying Decimals",
+         'name_es': "Multiplicación de Decimales",
+         'desc': "Multiply decimals by whole numbers and decimals",
+         'desc_es': "Multiplica decimales por enteros y por decimales"},
+        {'id': "u5d", 'name': "Dividing Decimals",
+         'name_es': "División de Decimales",
+         'desc': "Divide decimal numbers",
+         'desc_es': "Divide números decimales"},
+        {'id': "u5z", 'name': "Let's Put it to Work",
+         'name_es': "A Ponerlo en Práctica",
+         'desc': "Mixed decimal arithmetic applications",
+         'desc_es': "Aplicaciones mixtas de aritmética con decimales"},
+     ]},
+    {'id': "u6", 'num': "6.6", 'name': "Expressions and Equations",
+     'name_es': "Expresiones y Ecuaciones",
+     'icon': "🔮", 'color': "#a855f7",
+     'en': "https://accessim.org/6-8/grade-6/unit-6?a=student",
+     'es': "https://accessim.org/6-8-spanish/grade-6/unit-6?a=student&lang=es",
+     'subs': [
+        {'id': "u6a", 'name': "Equations in One Variable",
+         'name_es': "Ecuaciones en Una Variable",
+         'desc': "Write and solve one-variable equations",
+         'desc_es': "Escribe y resuelve ecuaciones de una variable"},
+        {'id': "u6b", 'name': "Equal and Equivalent",
+         'name_es': "Igual y Equivalente",
+         'desc': "Equivalent expressions and properties",
+         'desc_es': "Expresiones equivalentes y propiedades"},
+        {'id': "u6c", 'name': "Expressions with Exponents",
+         'name_es': "Expresiones con Exponentes",
+         'desc': "Evaluate and write expressions with exponents",
+         'desc_es': "Evalúa y escribe expresiones con exponentes"},
+        {'id': "u6d", 'name': "Relationships Between Quantities",
+         'name_es': "Relaciones Entre Cantidades",
+         'desc': "Tables, equations, and rules for relationships",
+         'desc_es': "Tablas, ecuaciones y reglas para relaciones"},
+     ]},
+    {'id': "u7", 'num': "6.7", 'name': "Rational Numbers",
+     'name_es': "Números Racionales",
+     'icon': "🧭", 'color': "#60a5fa",
+     'en': "https://accessim.org/6-8/grade-6/unit-7?a=student",
+     'es': "https://accessim.org/6-8-spanish/grade-6/unit-7?a=student&lang=es",
+     'subs': [
+        {'id': "u7a", 'name': "Negative Numbers & Absolute Value",
+         'name_es': "Números Negativos y Valor Absoluto",
+         'desc': "Compare, order, and find absolute value",
+         'desc_es': "Compara, ordena y halla el valor absoluto"},
+        {'id': "u7b", 'name': "Inequalities",
+         'name_es': "Desigualdades",
+         'desc': "Write and interpret inequalities",
+         'desc_es': "Escribe e interpreta desigualdades"},
+        {'id': "u7c", 'name': "The Coordinate Plane",
+         'name_es': "El Plano de Coordenadas",
+         'desc': "Plot and identify points in all four quadrants",
+         'desc_es': "Grafica e identifica puntos en los cuatro cuadrantes"},
+        {'id': "u7d", 'name': "Common Factors & Multiples",
+         'name_es': "Factores y Múltiplos Comunes",
+         'desc': "GCF, LCM, and the distributive property",
+         'desc_es': "MCD, MCM y la propiedad distributiva"},
+     ]},
+    {'id': "u8", 'num': "6.8", 'name': "Data Sets and Distributions",
+     'name_es': "Conjuntos de Datos y Distribuciones",
+     'icon': "📊", 'color': "#c084fc",
+     'en': "https://accessim.org/6-8/grade-6/unit-8?a=student",
+     'es': "https://accessim.org/6-8-spanish/grade-6/unit-8?a=student&lang=es",
+     'subs': [
+        {'id': "u8a", 'name': "Data, Variability & Statistical Questions",
+         'name_es': "Datos y Preguntas Estadísticas",
+         'desc': "Identify statistical vs. non-statistical questions",
+         'desc_es': "Identifica preguntas estadísticas vs. no estadísticas"},
+        {'id': "u8b", 'name': "Dot Plots & Histograms",
+         'name_es': "Diagramas de Puntos e Histogramas",
+         'desc': "Read and interpret data displays",
+         'desc_es': "Lee e interpreta representaciones de datos"},
+        {'id': "u8c", 'name': "Mean and MAD",
+         'name_es': "Media y DAM",
+         'desc': "Calculate mean and mean absolute deviation",
+         'desc_es': "Calcula la media y la desviación absoluta media"},
+        {'id': "u8d", 'name': "Median and IQR",
+         'name_es': "Mediana y RIC",
+         'desc': "Find median, quartiles, and interquartile range",
+         'desc_es': "Halla la mediana, cuartiles y rango intercuartílico"},
+        {'id': "u8z", 'name': "Let's Put it to Work",
+         'name_es': "A Ponerlo en Práctica",
+         'desc': "Mixed data and statistics problems",
+         'desc_es': "Problemas mixtos de datos y estadística"},
+     ]},
+    {'id': "u9", 'num': "6.9", 'name': "Putting It All Together",
+     'name_es': "Poniéndolo Todo Junto",
+     'icon': "🌟", 'color': "#fbbf24",
+     'en': "https://accessim.org/6-8/grade-6/unit-9?a=student",
+     'es': "https://accessim.org/6-8-spanish/grade-6/unit-9?a=student&lang=es",
+     'subs': [
+        {'id': "u9a", 'name': "Making Connections",
+         'name_es': "Haciendo Conexiones",
+         'desc': "Cross-unit review — all 6th grade skills",
+         'desc_es': "Repaso general de todas las habilidades de 6.º grado"},
+     ]},
+]
+
+# Derived views. Sub-topics inherit their parent's icon and colour, which is
+# how the client has always rendered them.
+IM_UNITS     = [u['id'] for u in UNITS]
+IM_UNIT_META = {u['id']: (int(u['num'].split('.')[1]), u['name'], u['icon']) for u in UNITS}
+
+# Shapes the templates consume.
+UNIT_GROUPS_JS = [{k: u[k] for k in ('id','num','name','name_es','icon','color','en','es')}
+                  for u in UNITS]
+SUB_TOPICS_JS  = [dict(s, parent=u['id'], icon=u['icon'], color=u['color'])
+                  for u in UNITS for s in u['subs']]
+TEACHER_GROUPS = [(u['id'], u['num'], u['name'], u['color'], u['icon'],
+                   u['en'], u['es'], [(s['id'], s['name']) for s in u['subs']])
+                  for u in UNITS]
 
 # Names are rendered on the student, teacher and display screens. Output is
 # escaped at every sink, but we also refuse the characters that make markup
@@ -389,7 +663,9 @@ def api_auth():
 # ── Game routes ───────────────────────────────────────────────
 @app.route('/')
 def index():
-    return render_template('index.html', levels=LEVELS, cosmetic_xp=COSMETICS)
+    return render_template('index.html', levels=LEVELS, cosmetic_xp=COSMETICS,
+                           unit_groups=UNIT_GROUPS_JS, sub_topics=SUB_TOPICS_JS,
+                           items=ITEMS, avatars=AVATARS)
 
 @app.route('/favicon.ico')
 def favicon():
@@ -965,6 +1241,7 @@ def teacher():
     )[:4]
 
     return render_template('teacher.html',
+        unit_groups=TEACHER_GROUPS,
         chars=chars, qr=make_qr(url), url=url, msg=msg,
         total_rounds=total_rounds, char_count=char_count, max_level=max_level,
         settings=settings, diag_data=diag_data, max_difficulty=max_difficulty,
