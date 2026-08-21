@@ -154,6 +154,12 @@ def make_qr(url):
     img.save(buf, 'PNG')
     return base64.b64encode(buf.getvalue()).decode()
 
+# Every table keyed by a student's name. delete_student and the teacher reset
+# both walk this list, so adding a new per-student table can no longer leave
+# orphans behind — the events table already did, and a deleted student kept
+# being announced on the classroom display board.
+STUDENT_TABLES = ('characters', 'events', 'xp_history', 'student_unit_stats')
+
 def init_db():
     with sqlite3.connect(DB) as c:
         c.execute('PRAGMA journal_mode=WAL')   # better concurrent-write performance
@@ -844,17 +850,19 @@ def delete_student():
     if not name:
         return jsonify({'ok': False, 'error': 'no name'}), 400
     with sqlite3.connect(DB) as c:
-        c.execute('DELETE FROM characters WHERE name=?', (name,))
-    return jsonify({'ok': True})
+        # Table names come from the STUDENT_TABLES constant above, never from
+        # the request, so interpolating them here is safe.
+        removed = {t: c.execute(f'DELETE FROM {t} WHERE name=?', (name,)).rowcount
+                   for t in STUDENT_TABLES}
+    return jsonify({'ok': True, 'removed': removed})
 
 @app.route('/teacher/reset', methods=['POST'])
 def teacher_reset():
     if request.form.get('password') == 'math':
         with sqlite3.connect(DB) as c:
-            c.execute('DELETE FROM characters')
+            for t in STUDENT_TABLES:
+                c.execute(f'DELETE FROM {t}')
             c.execute('DELETE FROM question_stats')
-            c.execute('DELETE FROM student_unit_stats')
-            c.execute('DELETE FROM xp_history')
             # Re-seed settings defaults after reset
             for uid in IM_UNITS:
                 c.execute('INSERT OR IGNORE INTO settings (key,value) VALUES (?,?)', (uid,'1'))
