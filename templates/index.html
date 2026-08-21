@@ -123,6 +123,7 @@
   <div class="question-card">
     <div class="q-label" id="qLabel">Question <span id="qNum">1</span> of 10</div>
     <div class="domain-badge" id="domainBadge" style="display:none"></div>
+    <div class="retry-badge" id="retryBadge" style="display:none" data-i18n="retry_badge">🔁 Second look</div>
     <div class="q-text" id="qText">Loading…</div>
   </div>
   <div class="answers-grid" id="answersGrid"></div>
@@ -336,6 +337,8 @@ function reRenderGameQuestion(){
   const diff = currentQ._diff ?? 0;
   const badge=document.getElementById('diffBadge');
   badge.textContent=t('diff_'+diff); badge.className='diff-badge '+DIFF_CLASSES[diff];
+  const retryBadge=document.getElementById('retryBadge');
+  if(retryBadge) retryBadge.style.display = currentQ._retry ? '' : 'none';
   const domBadge=document.getElementById('domainBadge');
   if(currentQ.domain && CMAS_DOMAINS[currentQ.domain]){
     domBadge.textContent=CMAS_DOMAINS[currentQ.domain]; domBadge.style.display='';
@@ -545,8 +548,9 @@ const ITEM_POWERS = {
 // ═══════════════════════════════════════════
 let character     = {name:'',xp:0,level:1,items:[],rounds_played:0,cosmetics:{}};
 let enabledUnits  = [];   // unit IDs available in this session
+let practiceWeak = [];    // sub-topic ids this student keeps getting wrong
 let myDifficulty = 2;     // 0=easy only, 1=up to medium, 2=full ramp (student's own choice)
-let session       = {topic:'',streak:0,maxStreak:0,qIndex:0,correct:0,xpEarned:0,newItems:[]};
+let session       = {topic:'',streak:0,maxStreak:0,qIndex:0,correct:0,xpEarned:0,newItems:[],retry:[]};
 let currentQ      = null, answered = false;
 let equippedItem  = null; // {key, idx} staged for next round (not yet consumed); null = none
 let powerup       = {};   // active effects during a round
@@ -868,6 +872,17 @@ async function pickDifficulty(level){
   }catch{ /* keep the local choice; it will save on the next change */ }
 }
 
+// What this student keeps getting wrong. Used to badge topics and to weight
+// the 'mix' draw — steering, never forcing: they still choose.
+async function loadPractice(){
+  if(!character.name) return [];
+  try{
+    const r = await fetch(`/api/character/${encodeURIComponent(character.name)}/practice`);
+    const d = await r.json();
+    return Array.isArray(d.weak) ? d.weak : [];
+  }catch{ return []; }
+}
+
 async function renderTopicScreen(){
   const settings     = await fetchSettings();
   const mapOverride  = equippedItem?.key === 'treasure_map';
@@ -877,6 +892,7 @@ async function renderTopicScreen(){
   const grid         = document.getElementById('topicsGrid');
   grid.innerHTML     = '';
   myDifficulty       = character.difficulty ?? 2;
+  practiceWeak       = await loadPractice();
   renderDiffPicker(grid);
 
   if(mapOverride){
@@ -904,8 +920,11 @@ async function renderTopicScreen(){
       card.style.cssText=`--tc:${u.color}`;
       const uName = lang==='es' ? (u.name_es||u.name) : u.name;
       const uDesc = lang==='es' ? (u.desc_es||u.desc) : u.desc;
+      const needsWork = practiceWeak.includes(u.id);
+      if(needsWork) card.classList.add('tc-practice');
       card.innerHTML=`
         <span class="tc-icon">${u.icon}</span>
+        ${needsWork ? `<div class="tc-flag">${t('practice_flag')}</div>` : ''}
         <div class="tc-name" style="color:${u.color}">${uName}</div>
         <div class="tc-desc">${uDesc}</div>`;
       card.addEventListener('mouseenter',()=>{ card.style.borderColor=u.color; card.style.boxShadow=`0 8px 28px ${u.color}40`; });
@@ -988,7 +1007,7 @@ function selectTopic(topic){
     }).catch(()=>{});
   }
   const initStreak = powerup.startStreak || 0;
-  session={topic, streak:initStreak, maxStreak:initStreak, qIndex:0, correct:0, xpEarned:0, newItems:[]};
+  session={topic, streak:initStreak, maxStreak:initStreak, qIndex:0, correct:0, xpEarned:0, newItems:[], retry:[]};
   showScreen('gameScreen');
   updateActivePowerupPill();
   loadQ();
@@ -1006,7 +1025,19 @@ function loadQ(){
   let diff = Math.min(DIFF_SCHEDULE[session.qIndex], myDifficulty);
   if(powerup.allEasy)                             diff = 0;
   if(powerup.firstEasy && session.qIndex===0)     diff = 0;
-  currentQ=genQ(session.topic,diff);
+
+  // Second look: a question they missed earlier comes back near the end of the
+  // round, after they have read the explanation. Reading why and then never
+  // meeting the idea again is what made misses cost nothing.
+  const retry = session.qIndex >= 8 ? session.retry.shift() : null;
+  if(retry){
+    currentQ      = retry;
+    currentQ._retry = true;
+    diff          = currentQ._diff ?? diff;
+  } else {
+    currentQ = genQ(session.topic, diff);
+    currentQ._retry = false;
+  }
   currentQ._diff=diff;
   document.getElementById('qNum').textContent           = session.qIndex+1;
   document.getElementById('qLabel').innerHTML           = t('q_of',{n:`<span id="qNum">${session.qIndex+1}</span>`});
@@ -1017,6 +1048,8 @@ function loadQ(){
   const badge=document.getElementById('diffBadge');
   badge.textContent=t('diff_'+diff); badge.className='diff-badge '+DIFF_CLASSES[diff];
   // Domain badge (CMAS reporting category)
+  const retryBadge=document.getElementById('retryBadge');
+  if(retryBadge) retryBadge.style.display = currentQ._retry ? '' : 'none';
   const domBadge=document.getElementById('domainBadge');
   if(currentQ.domain && CMAS_DOMAINS[currentQ.domain]){
     domBadge.textContent=CMAS_DOMAINS[currentQ.domain];
@@ -1119,7 +1152,11 @@ function hideWhy(){
 
 // Shared XP/streak/reporting logic called by all three answer handlers
 function resolveAnswer(isRight, diff){
-  if(!isRight) showWhy();
+  if(!isRight){
+    showWhy();
+    // Queue it for a second look later this round.
+    if(!currentQ._retry && session.retry.length < 2) session.retry.push(currentQ);
+  }
   if(isRight){
     session.correct++; session.streak++;
     if(session.streak>session.maxStreak) session.maxStreak=session.streak;

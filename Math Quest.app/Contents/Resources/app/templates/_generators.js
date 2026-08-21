@@ -2086,9 +2086,19 @@ const GENERATORS = {
 function genQ(topicId, diff){
   // anyTopic (treasure map) now expands the topic *select* screen so the student
   // actively chose from all units — honour that choice; only randomise for 'mix'.
-  const uid = topicId === 'mix'
-            ? pick(powerup.anyTopic ? IM_UNITS.map(u=>u.id) : enabledUnits)
-            : topicId;
+  // For 'mix', bias the draw toward sub-topics this student keeps missing —
+  // entering them twice makes them roughly twice as likely, which is steering
+  // rather than force-feeding. practiceWeak is empty until they have enough
+  // attempts for the signal to mean anything.
+  let uid;
+  if(topicId === 'mix'){
+    const pool = powerup.anyTopic ? IM_UNITS.map(u=>u.id) : enabledUnits;
+    const weak = (typeof practiceWeak !== 'undefined' ? practiceWeak : [])
+                   .filter(w => pool.includes(w));
+    uid = pick(pool.concat(weak));
+  } else {
+    uid = topicId;
+  }
   // Extract parent unit (e.g. 'u1a' → 'u1') for CMAS pool lookup
   const parentMatch = uid.match(/^(u\d+)[a-z]$/);
   const parentUid = parentMatch ? parentMatch[1] : uid;

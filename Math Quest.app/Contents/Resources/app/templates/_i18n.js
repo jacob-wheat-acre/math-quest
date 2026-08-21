@@ -25,6 +25,8 @@ const STRINGS = {
     // Topic
     topic_title:'Choose Your Quest',
     diff_title:'Pick your challenge',
+    practice_flag:'🎯 Worth another go',
+    retry_badge:'🔁 Second look',
     diff_0:'🟢 Easy',
     diff_1:'🟡 Medium',
     diff_2:'🔴 Hard',
@@ -150,6 +152,8 @@ const STRINGS = {
     // Topic
     topic_title:'Elige tu Misión',
     diff_title:'Elige tu desafío',
+    practice_flag:'🎯 Vale la pena repetir',
+    retry_badge:'🔁 Segunda oportunidad',
     diff_0:'🟢 Fácil',
     diff_1:'🟡 Medio',
     diff_2:'🔴 Difícil',

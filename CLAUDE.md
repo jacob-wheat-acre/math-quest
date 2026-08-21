@@ -46,6 +46,24 @@ labels that do not match the option they grade. It also verifies explanations:
 every "A op B = C" claim inside one must actually be true, a worked line must
 name its own answer, and nothing may be missing its Spanish.
 
+## Practice targeting
+
+`student_topic_stats` records attempts/misses per **sub-topic**; the older
+`student_unit_stats` stays keyed by **parent unit** because the teacher
+diagnostics are built on it and hold real class history. Both are written from
+the same event in `question_result`, so they cannot drift.
+
+`GET /api/character/<name>/practice` returns per-sub-topic accuracy and a `weak`
+list. A sub-topic only counts as weak after `PRACTICE_MIN_ATTEMPTS` (6) attempts,
+so one unlucky miss does not brand a topic. That list drives three things:
+
+- a "worth another go" flag on the topic cards
+- a bias in the `mix` draw (weak ids are entered twice, so ~2x as likely)
+- nothing forced — the student still chooses
+
+Missed questions also come back **within the same round**: `session.retry` holds
+up to two, served from question 9 onward and marked "Second look".
+
 ## Explanations
 
 A wrong answer shows a "why" panel, in two layers:

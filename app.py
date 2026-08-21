@@ -577,7 +577,8 @@ def make_qr(url):
 # both walk this list, so adding a new per-student table can no longer leave
 # orphans behind — the events table already did, and a deleted student kept
 # being announced on the classroom display board.
-STUDENT_TABLES = ('characters', 'events', 'xp_history', 'student_unit_stats')
+STUDENT_TABLES = ('characters', 'events', 'xp_history', 'student_unit_stats',
+                  'student_topic_stats')
 
 def init_db():
     with sqlite3.connect(DB) as c:
@@ -635,6 +636,19 @@ def init_db():
             delta  INTEGER NOT NULL,
             reason TEXT DEFAULT '',
             ts     TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )''')
+        # Sub-topic granularity, for steering a student's own practice.
+        # student_unit_stats stays keyed by parent unit because the teacher
+        # diagnostics are built on it and hold real class history; both are
+        # written from the same event in question_result, so they cannot drift.
+        c.execute('''CREATE TABLE IF NOT EXISTS student_topic_stats (
+            name       TEXT NOT NULL,
+            sub_id     TEXT NOT NULL,
+            difficulty TEXT NOT NULL,
+            attempts   INTEGER DEFAULT 0,
+            misses     INTEGER DEFAULT 0,
+            last_seen  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (name, sub_id, difficulty)
         )''')
         c.execute('''CREATE TABLE IF NOT EXISTS student_unit_stats (
             name       TEXT NOT NULL,
@@ -763,8 +777,11 @@ def teacher_toggle():
 @app.route('/api/question_result', methods=['POST'])
 def question_result():
     d       = request.get_json(force=True)
-    # Client sends the sub-topic actually played ('u1a'); stats are kept per unit
-    uid     = parent_unit(str(d.get('unit', '')))
+    # Client sends the sub-topic actually played ('u1a'). Class and teacher stats
+    # are kept per parent unit; the student's own practice targeting needs the
+    # sub-topic, so keep both.
+    sub_id  = str(d.get('unit', ''))
+    uid     = parent_unit(sub_id)
     diff    = str(d.get('difficulty', ''))
     correct = bool(d.get('correct', False))
     name    = clean_name(d.get('name', ''))
@@ -792,6 +809,15 @@ def question_result():
                     attempts = attempts + 1,
                     misses   = misses + ?
             ''', (name, uid, diff, miss, miss))
+            if re.match(r'^u\d+[a-z]$', sub_id):
+                c.execute('''
+                    INSERT INTO student_topic_stats (name, sub_id, difficulty, attempts, misses)
+                    VALUES (?,?,?,1,?)
+                    ON CONFLICT(name,sub_id,difficulty) DO UPDATE SET
+                        attempts  = attempts + 1,
+                        misses    = misses + ?,
+                        last_seen = CURRENT_TIMESTAMP
+                ''', (name, sub_id, diff, miss, miss))
     return jsonify({'ok': True})
 
 # ── Character API ─────────────────────────────────────────────
@@ -865,6 +891,40 @@ def use_item(name):
         items.remove(key)
         c.execute('UPDATE characters SET items=? WHERE name=?', (json.dumps(items), name))
     return jsonify({'ok': True, 'items': items})
+
+# A sub-topic needs this many attempts before its accuracy means anything.
+PRACTICE_MIN_ATTEMPTS = 6
+# At or below this accuracy a sub-topic is worth coming back to.
+PRACTICE_WEAK_ACC     = 0.75
+
+@app.route('/api/character/<name>/practice')
+def practice_targets(name):
+    """What this student keeps getting wrong, so the app can steer them back.
+
+    Only sub-topics with enough attempts to be meaningful are called weak — a
+    single unlucky miss should not brand a topic.
+    """
+    name = clean_name(name)
+    if not name:
+        return jsonify({'ok': False, 'error': 'invalid name'}), 400
+    with sqlite3.connect(DB) as c:
+        rows = c.execute(
+            'SELECT sub_id, SUM(attempts), SUM(misses) FROM student_topic_stats '
+            'WHERE name=? GROUP BY sub_id', (name,)
+        ).fetchall()
+    out = []
+    for sub_id, att, miss in rows:
+        att = att or 0
+        acc = (att - (miss or 0)) / att if att else 0
+        out.append({
+            'sub_id':   sub_id,
+            'attempts': att,
+            'accuracy': round(acc, 3),
+            'weak':     att >= PRACTICE_MIN_ATTEMPTS and acc <= PRACTICE_WEAK_ACC,
+        })
+    out.sort(key=lambda r: (not r['weak'], r['accuracy']))
+    return jsonify({'ok': True, 'topics': out,
+                    'weak': [r['sub_id'] for r in out if r['weak']]})
 
 @app.route('/api/character/<name>/difficulty', methods=['POST'])
 def set_difficulty(name):
