@@ -126,6 +126,7 @@
     <div class="q-text" id="qText">Loading…</div>
   </div>
   <div class="answers-grid" id="answersGrid"></div>
+  <div class="why-box" id="whyBox" style="display:none"></div>
   <button class="btn btn-amber" id="nextBtn" style="display:none;width:100%;margin-top:14px" onclick="advanceQ()">Next →</button>
   <div class="skill-btns" id="skillButtons"></div>
 </div>
@@ -328,6 +329,7 @@ function reRenderCurrentScreen(){
 
 // Re-render question text + choice labels in current language (called on lang toggle mid-round)
 function reRenderGameQuestion(){
+  if(answered && document.getElementById('whyBox')?.style.display==='') showWhy();
   if(!currentQ) return;
   document.getElementById('qLabel').innerHTML = t('q_of',{n:`<span id="qNum">${session.qIndex+1}</span>`});
   document.getElementById('qText').innerHTML = applyVocabBridge(currentQ[lang] || currentQ.en || currentQ.question || '');
@@ -926,6 +928,7 @@ async function renderTopicScreen(){
 }
 
 // ═══════════════════════════════════════════
+{% include '_explanations.js' %}
 {% include '_generators.js' %}
 
 // ═══════════════════════════════════════════
@@ -998,6 +1001,7 @@ function advanceQ(){
 function loadQ(){
   if(session.qIndex>=10){ finishRound(); return; }
   answered=false;
+  hideWhy();
   document.getElementById('nextBtn').style.display='none';
   let diff = Math.min(DIFF_SCHEDULE[session.qIndex], myDifficulty);
   if(powerup.allEasy)                             diff = 0;
@@ -1098,8 +1102,24 @@ function loadQ(){
   loadSkillButtons();
 }
 
+// A wrong answer is the moment a student is most ready to read why. Show the
+// worked line the generator attached, or the sub-topic strategy as a fallback.
+function showWhy(){
+  const box = document.getElementById('whyBox');
+  if(!box) return;
+  const txt = explanationFor(currentQ, lang);
+  if(!txt){ box.style.display='none'; return; }
+  box.innerHTML = `<span class="why-icon">💡</span><span class="why-text">${applyVocabBridge(txt)}</span>`;
+  box.style.display = '';
+}
+function hideWhy(){
+  const box = document.getElementById('whyBox');
+  if(box){ box.style.display='none'; box.innerHTML=''; }
+}
+
 // Shared XP/streak/reporting logic called by all three answer handlers
 function resolveAnswer(isRight, diff){
+  if(!isRight) showWhy();
   if(isRight){
     session.correct++; session.streak++;
     if(session.streak>session.maxStreak) session.maxStreak=session.streak;

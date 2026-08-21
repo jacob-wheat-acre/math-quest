@@ -409,3 +409,11 @@
 .dp-on-1{border-color:#fbbf24;color:#fbbf24;background:rgba(251,191,36,.12)}
 .dp-on-2{border-color:#f87171;color:#f87171;background:rgba(248,113,113,.12)}
 .diff-pick-note{margin-top:8px;text-align:center;font-size:.76rem;font-weight:700;color:var(--muted)}
+
+/* ── "Why?" explanation shown after a wrong answer ─────────── */
+.why-box{display:flex;gap:10px;align-items:flex-start;margin-top:14px;padding:13px 15px;
+  border-radius:14px;background:rgba(96,165,250,.10);border:1px solid rgba(96,165,250,.35);
+  animation:whyIn .28s ease-out}
+@keyframes whyIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.why-icon{font-size:1.05rem;line-height:1.4;flex-shrink:0}
+.why-text{font-size:.86rem;font-weight:700;line-height:1.5;color:var(--text)}

@@ -247,27 +247,39 @@ function u4Hard(){
 function u5Easy(){
   if(rand(0,1)===0){
     const a=(rand(1,19)/10).toFixed(1),b=(rand(1,19)/10).toFixed(1),ans=(+a+ +b).toFixed(1);
-    return mkB(`${a} + ${b} = ?`,`${a} + ${b} = ?`,ans,[String((+ans+.1).toFixed(1)),String((+ans+.2).toFixed(1)),String((+ans-.1).toFixed(1))]);
+    return withWhy(mkB(`${a} + ${b} = ?`,`${a} + ${b} = ?`,ans,[String((+ans+.1).toFixed(1)),String((+ans+.2).toFixed(1)),String((+ans-.1).toFixed(1))]),
+      `Line up the points and add the tenths: ${a} + ${b} = ${ans}.`,
+      `Alinea los puntos y suma las décimas: ${a} + ${b} = ${ans}.`);
   }
   const a=(rand(5,29)/10).toFixed(1),b=(rand(1,Math.floor(+a*10)-1)/10).toFixed(1),ans=(+a- +b).toFixed(1);
-  return mkB(`${a} − ${b} = ?`,`${a} − ${b} = ?`,ans,[String((+ans+.1).toFixed(1)),String((+ans-.1).toFixed(1)),String((+ans+.2).toFixed(1))]);
+  return withWhy(mkB(`${a} − ${b} = ?`,`${a} − ${b} = ?`,ans,[String((+ans+.1).toFixed(1)),String((+ans-.1).toFixed(1)),String((+ans+.2).toFixed(1))]),
+    `Line up the points and subtract: ${a} − ${b} = ${ans}.`,
+    `Alinea los puntos y resta: ${a} − ${b} = ${ans}.`);
 }
 function u5Medium(){
   if(rand(0,1)===0){
     const a=(rand(11,99)/10).toFixed(1),b=(rand(11,99)/100).toFixed(2),ans=(+a+ +b).toFixed(2);
-    return mkB(`${a} + ${b} = ?`,`${a} + ${b} = ?`,ans,[String((+ans+.1).toFixed(2)),String((+ans+.01).toFixed(2)),String((+ans-.01).toFixed(2))]);
+    return withWhy(mkB(`${a} + ${b} = ?`,`${a} + ${b} = ?`,ans,[String((+ans+.1).toFixed(2)),String((+ans+.01).toFixed(2)),String((+ans-.01).toFixed(2))]),
+      `Write ${a} as ${(+a).toFixed(2)} so both have two decimal places, then add: ${ans}.`,
+      `Escribe ${a} como ${(+a).toFixed(2)} para que ambos tengan dos decimales, luego suma: ${ans}.`);
   }
   const a=rand(2,9),b=(rand(1,9)/10).toFixed(1),ans=(a* +b).toFixed(1);
-  return mkB(`${a} × ${b} = ?`,`${a} × ${b} = ?`,ans,nearWrongs(+ans,3,2).map(v=>v.toString()));
+  return withWhy(mkB(`${a} × ${b} = ?`,`${a} × ${b} = ?`,ans,nearWrongs(+ans,3,2).map(v=>v.toString())),
+    `Ignore the point: ${a} × ${Math.round(+b*10)} = ${a*Math.round(+b*10)}. There is 1 decimal place in ${b}, so put 1 back: ${ans}.`,
+    `Ignora el punto: ${a} × ${Math.round(+b*10)} = ${a*Math.round(+b*10)}. Hay 1 lugar decimal en ${b}, así que devuelve 1: ${ans}.`);
 }
 function u5Hard(){
   if(rand(0,1)===0){
     const whole=rand(2,5),ans=(rand(1,9)/10).toFixed(1),dividend=(whole* +ans).toFixed(1);
-    return mkB(`${dividend} ÷ ${whole} = ?`,`${dividend} ÷ ${whole} = ?`,ans,
-      [String((+ans+.1).toFixed(1)),String((+ans-.1).toFixed(1)),String((+ans+.2).toFixed(1))]);
+    return withWhy(mkB(`${dividend} ÷ ${whole} = ?`,`${dividend} ÷ ${whole} = ?`,ans,
+      [String((+ans+.1).toFixed(1)),String((+ans-.1).toFixed(1)),String((+ans+.2).toFixed(1))]),
+      `The divisor ${whole} is whole, so divide straight through — check it: ${whole} × ${ans} = ${dividend}.`,
+      `El divisor ${whole} es entero, así que divide directamente — compruébalo: ${whole} × ${ans} = ${dividend}.`);
   }
   const a=(rand(2,9)/10).toFixed(1),b=rand(2,9),ans=(+a*b).toFixed(1);
-  return mkB(`${a} × ${b} = ?`,`${a} × ${b} = ?`,ans,nearWrongs(+ans,3,2).map(String));
+  return withWhy(mkB(`${a} × ${b} = ?`,`${a} × ${b} = ?`,ans,nearWrongs(+ans,3,2).map(String)),
+    `Ignore the point: ${Math.round(+a*10)} × ${b} = ${Math.round(+a*10)*b}. One decimal place in ${a}, so put 1 back: ${ans}.`,
+    `Ignora el punto: ${Math.round(+a*10)} × ${b} = ${Math.round(+a*10)*b}. Un lugar decimal en ${a}, así que devuelve 1: ${ans}.`);
 }
 
 // ── Unit 6: Expressions and Equations ───────────────────────
@@ -1015,9 +1027,12 @@ function u5aEasy(){
     const [choices,choices_es]=shufParallel(
       [String(Math.max(a,b)),String(Math.min(a,b)),'They are equal','Cannot tell'],
       [String(Math.max(a,b)),String(Math.min(a,b)),'Son iguales','No se puede saber']);
-    return {en:`Which decimal is greater: ${a} or ${b}?`,
+    const hi=Math.max(a,b), lo=Math.min(a,b);
+    return withWhy({en:`Which decimal is greater: ${a} or ${b}?`,
       es:`¿Qué decimal es mayor: ${a} o ${b}?`,
-      answer:String(Math.max(a,b)),choices,choices_es};
+      answer:String(hi),choices,choices_es},
+      `Compare the tenths digit: ${String(hi)[2]} is more than ${String(lo)[2]}, so ${hi} > ${lo}.`,
+      `Compara el dígito de las décimas: ${String(hi)[2]} es más que ${String(lo)[2]}, así que ${hi} > ${lo}.`);
   }
   const n=(rand(10,99)/10).toFixed(1);
   const tenths=n.split('.')[1][0], ones=n.split('.')[0].slice(-1);
@@ -1025,90 +1040,130 @@ function u5aEasy(){
   // the actual misconception — then fill from the remaining digits. The old
   // fixed '0'/'5' distractors duplicated the answer about one time in seven.
   const choices=uniq4([tenths, ones, ...shuf(['0','1','2','3','4','5','6','7','8','9'])]);
-  return {en:`What digit is in the tenths place in ${n}?`,
+  return withWhy({en:`What digit is in the tenths place in ${n}?`,
     es:`¿Qué dígito está en el lugar de las décimas en ${n}?`,
     answer:tenths,
-    choices:shuf(choices)};
+    choices:shuf(choices)},
+    `In ${n}, the ${ones} is in the ones place and the ${tenths} is just after the point — that is the tenths place.`,
+    `En ${n}, el ${ones} está en el lugar de las unidades y el ${tenths} está justo después del punto — ese es el lugar de las décimas.`);
 }
 function u5aMedium(){
   const n=(rand(100,999)/100).toFixed(2);
   if(rand(0,1)===0){
     const rounded=(Math.round(+n*10)/10).toFixed(1);
-    return mkB(`Round ${n} to the nearest tenth.`,`Redondea ${n} a la décima más cercana.`,
-               rounded,[String((+rounded+0.1).toFixed(1)),String((+rounded-0.1).toFixed(1)),String(Math.round(+n))]);
+    const hun=n.split('.')[1][1];
+    return withWhy(mkB(`Round ${n} to the nearest tenth.`,`Redondea ${n} a la décima más cercana.`,
+               rounded,[String((+rounded+0.1).toFixed(1)),String((+rounded-0.1).toFixed(1)),String(Math.round(+n))]),
+      `Look at the hundredths digit, ${hun}. It is ${+hun>=5?'5 or more, so round the tenths up':'less than 5, so the tenths stays'} — ${n} rounds to ${rounded}.`,
+      `Mira el dígito de las centésimas, ${hun}. Es ${+hun>=5?'5 o más, así que redondea las décimas hacia arriba':'menos de 5, así que las décimas no cambian'} — ${n} se redondea a ${rounded}.`);
   }
   const [ai,bi]=twoDistinct(10,99);
   const a=ai/100,b=bi/100;
   const [choices,choices_es]=shufParallel(
     [String(Math.max(a,b).toFixed(2)),String(Math.min(a,b).toFixed(2)),'They are equal','Cannot tell'],
     [String(Math.max(a,b).toFixed(2)),String(Math.min(a,b).toFixed(2)),'Son iguales','No se puede saber']);
-  return {en:`Which decimal is greater: ${a.toFixed(2)} or ${b.toFixed(2)}?`,
+  const hi2=Math.max(a,b).toFixed(2), lo2=Math.min(a,b).toFixed(2);
+  return withWhy({en:`Which decimal is greater: ${a.toFixed(2)} or ${b.toFixed(2)}?`,
     es:`¿Qué decimal es mayor: ${a.toFixed(2)} o ${b.toFixed(2)}?`,
-    answer:String(Math.max(a,b).toFixed(2)),choices,choices_es};
+    answer:String(hi2),choices,choices_es},
+    hi2[2]===lo2[2]
+      ? `The tenths are both ${hi2[2]}, so compare hundredths: ${hi2[3]} beats ${lo2[3]}, making ${hi2} greater.`
+      : `Compare the tenths first: ${hi2[2]} beats ${lo2[2]}, so ${hi2} is greater — no need to look further.`,
+    hi2[2]===lo2[2]
+      ? `Las décimas son ${hi2[2]} en ambos, así que compara las centésimas: ${hi2[3]} gana a ${lo2[3]}, así que ${hi2} es mayor.`
+      : `Compara primero las décimas: ${hi2[2]} gana a ${lo2[2]}, así que ${hi2} es mayor — no hace falta mirar más.`);
 }
 function u5aHard(){
   const nums=[(rand(1,9)/10),(rand(10,99)/100),(rand(100,999)/1000),(rand(1,9)/10+rand(1,4))].map(n=>+n.toFixed(3));
   const sorted=[...nums].sort((a,b)=>a-b).join(', ');
   const shuffled=[...nums].sort(()=>Math.random()-.5).join(', ');
   const wrong1=[...nums].sort((a,b)=>b-a).join(', ');
-  return {en:`Order from least to greatest: ${shuffled}`,
+  const least=Math.min(...nums), most=Math.max(...nums);
+  return withWhy({en:`Order from least to greatest: ${shuffled}`,
     es:`Ordena de menor a mayor: ${shuffled}`,
-    answer:sorted,choices:shuf(uniq4([sorted,wrong1,[nums[1],nums[0],nums[2],nums[3]].join(', '),nums.join(', ')]))};
+    answer:sorted,choices:shuf(uniq4([sorted,wrong1,[nums[1],nums[0],nums[2],nums[3]].join(', '),nums.join(', ')]))},
+    `Line the numbers up by place value, not by how many digits they have. ${least} is smallest and ${most} is largest, giving ${sorted}.`,
+    `Alinea los números por valor posicional, no por cuántos dígitos tienen. ${least} es el menor y ${most} el mayor, resultando ${sorted}.`);
 }
 
 // ── u5b: Adding & Subtracting Decimals ───────────────────────
 function u5bEasy(){
   const a=(rand(1,19)/10).toFixed(1),b=(rand(1,19)/10).toFixed(1),ans=(+a+ +b).toFixed(1);
-  if(rand(0,1)===0) return mkB(`${a} + ${b} = ?`,`${a} + ${b} = ?`,ans,[String((+ans+.1).toFixed(1)),String((+ans+.2).toFixed(1)),String((+ans-.1).toFixed(1))]);
+  if(rand(0,1)===0) return withWhy(mkB(`${a} + ${b} = ?`,`${a} + ${b} = ?`,ans,[String((+ans+.1).toFixed(1)),String((+ans+.2).toFixed(1)),String((+ans-.1).toFixed(1))]),
+    `Line up the points and add the tenths: ${a} + ${b} = ${ans}.`,
+    `Alinea los puntos y suma las décimas: ${a} + ${b} = ${ans}.`);
   const x=(rand(5,29)/10).toFixed(1),y=(rand(1,Math.floor(+x*10)-1)/10).toFixed(1),diff=(+x- +y).toFixed(1);
-  return mkB(`${x} − ${y} = ?`,`${x} − ${y} = ?`,diff,[String((+diff+.1).toFixed(1)),String((+diff-.1).toFixed(1)),String((+diff+.2).toFixed(1))]);
+  return withWhy(mkB(`${x} − ${y} = ?`,`${x} − ${y} = ?`,diff,[String((+diff+.1).toFixed(1)),String((+diff-.1).toFixed(1)),String((+diff+.2).toFixed(1))]),
+    `Line up the points and subtract: ${x} − ${y} = ${diff}.`,
+    `Alinea los puntos y resta: ${x} − ${y} = ${diff}.`);
 }
 function u5bMedium(){
   const a=(rand(11,99)/10).toFixed(1),b=(rand(11,99)/100).toFixed(2),ans=(+a+ +b).toFixed(2);
-  if(rand(0,1)===0) return mkB(`${a} + ${b} = ?`,`${a} + ${b} = ?`,ans,[String((+ans+.1).toFixed(2)),String((+ans+.01).toFixed(2)),String((+ans-.01).toFixed(2))]);
+  if(rand(0,1)===0) return withWhy(mkB(`${a} + ${b} = ?`,`${a} + ${b} = ?`,ans,[String((+ans+.1).toFixed(2)),String((+ans+.01).toFixed(2)),String((+ans-.01).toFixed(2))]),
+    `Write ${a} as ${(+a).toFixed(2)} so both have two decimal places, then add: ${(+a).toFixed(2)} + ${b} = ${ans}.`,
+    `Escribe ${a} como ${(+a).toFixed(2)} para que ambos tengan dos decimales, luego suma: ${(+a).toFixed(2)} + ${b} = ${ans}.`);
   const x=(rand(10,50)/10).toFixed(1),y=(rand(10,50)/100).toFixed(2);
   const diff=Math.max(+x,+y)-Math.min(+x,+y);
-  return mkB(`${Math.max(+x,+y)} − ${Math.min(+x,+y).toFixed(2)} = ?`,`${Math.max(+x,+y)} − ${Math.min(+x,+y).toFixed(2)} = ?`,
-    diff.toFixed(2),[String((diff+.1).toFixed(2)),String((diff-.1).toFixed(2)),String((diff+.01).toFixed(2))]);
+  const bigX=Math.max(+x,+y), smallX=Math.min(+x,+y);
+  return withWhy(mkB(`${bigX} − ${smallX.toFixed(2)} = ?`,`${bigX} − ${smallX.toFixed(2)} = ?`,
+    diff.toFixed(2),[String((diff+.1).toFixed(2)),String((diff-.1).toFixed(2)),String((diff+.01).toFixed(2))]),
+    `Write ${bigX} as ${bigX.toFixed(2)} so both have two decimal places, then subtract: ${bigX.toFixed(2)} − ${smallX.toFixed(2)} = ${diff.toFixed(2)}.`,
+    `Escribe ${bigX} como ${bigX.toFixed(2)} para que ambos tengan dos decimales, luego resta: ${bigX.toFixed(2)} − ${smallX.toFixed(2)} = ${diff.toFixed(2)}.`);
 }
 function u5bHard(){
   const a=(rand(100,999)/100).toFixed(2),b=(rand(10,99)/10).toFixed(1),c=(rand(1,9)/1);
   const ans=(+a+ +b+ +c).toFixed(2);
-  return mkB(`${a} + ${b} + ${c} = ?`,`${a} + ${b} + ${c} = ?`,ans,[String((+ans+.1).toFixed(2)),String((+ans+1).toFixed(2)),String((+ans-.01).toFixed(2))]);
+  return withWhy(mkB(`${a} + ${b} + ${c} = ?`,`${a} + ${b} + ${c} = ?`,ans,[String((+ans+.1).toFixed(2)),String((+ans+1).toFixed(2)),String((+ans-.01).toFixed(2))]),
+    `Give every number two decimal places — ${a}, ${(+b).toFixed(2)}, ${(+c).toFixed(2)} — line up the points and add: ${ans}.`,
+    `Da a cada número dos decimales — ${a}, ${(+b).toFixed(2)}, ${(+c).toFixed(2)} — alinea los puntos y suma: ${ans}.`);
 }
 
 // ── u5c: Multiplying Decimals ────────────────────────────────
 function u5cEasy(){
   const a=rand(2,9),b=(rand(1,9)/10).toFixed(1),ans=(a* +b).toFixed(1);
-  return mkB(`${a} × ${b} = ?`,`${a} × ${b} = ?`,ans,nearWrongs(+ans,3,2).map(v=>v.toString()));
+  return withWhy(mkB(`${a} × ${b} = ?`,`${a} × ${b} = ?`,ans,nearWrongs(+ans,3,2).map(v=>v.toString())),
+    `Ignore the point: ${a} × ${Math.round(+b*10)} = ${a*Math.round(+b*10)}. There is 1 decimal place in ${b}, so put 1 back: ${ans}.`,
+    `Ignora el punto: ${a} × ${Math.round(+b*10)} = ${a*Math.round(+b*10)}. Hay 1 lugar decimal en ${b}, así que devuelve 1: ${ans}.`);
 }
 function u5cMedium(){
   const a=(rand(11,99)/10).toFixed(1),b=(rand(2,9)/10).toFixed(1),ans=(+a* +b).toFixed(2);
-  if(rand(0,1)===0) return mkB(`${a} × ${b} = ?`,`${a} × ${b} = ?`,ans,[String((+ans+.1).toFixed(2)),String((+ans-.1).toFixed(2)),String((+ans+1).toFixed(2))]);
+  if(rand(0,1)===0) return withWhy(mkB(`${a} × ${b} = ?`,`${a} × ${b} = ?`,ans,[String((+ans+.1).toFixed(2)),String((+ans-.1).toFixed(2)),String((+ans+1).toFixed(2))]),
+    `Ignore the points: ${Math.round(+a*10)} × ${Math.round(+b*10)} = ${Math.round(+a*10)*Math.round(+b*10)}. Both factors have 1 decimal place, so put 2 back: ${ans}.`,
+    `Ignora los puntos: ${Math.round(+a*10)} × ${Math.round(+b*10)} = ${Math.round(+a*10)*Math.round(+b*10)}. Ambos factores tienen 1 lugar decimal, así que devuelve 2: ${ans}.`);
   return u5cEasy();
 }
 function u5cHard(){
   const a=(rand(2,9)/10).toFixed(1),b=rand(2,9),ans=(+a*b).toFixed(1);
-  if(rand(0,1)===0) return mkB(`${a} × ${b} = ?`,`${a} × ${b} = ?`,ans,nearWrongs(+ans,3,2).map(String));
+  if(rand(0,1)===0) return withWhy(mkB(`${a} × ${b} = ?`,`${a} × ${b} = ?`,ans,nearWrongs(+ans,3,2).map(String)),
+    `Ignore the point: ${Math.round(+a*10)} × ${b} = ${Math.round(+a*10)*b}. One decimal place in ${a}, so put 1 back: ${ans}.`,
+    `Ignora el punto: ${Math.round(+a*10)} × ${b} = ${Math.round(+a*10)*b}. Un lugar decimal en ${a}, así que devuelve 1: ${ans}.`);
   const x=(rand(10,50)/10).toFixed(1),y=(rand(10,50)/10).toFixed(1),p=(+x* +y).toFixed(2);
-  return mkB(`${x} × ${y} = ?`,`${x} × ${y} = ?`,p,[String((+p+.1).toFixed(2)),String((+p-1).toFixed(2)),String((+p+1).toFixed(2))]);
+  return withWhy(mkB(`${x} × ${y} = ?`,`${x} × ${y} = ?`,p,[String((+p+.1).toFixed(2)),String((+p-1).toFixed(2)),String((+p+1).toFixed(2))]),
+    `Ignore the points: ${Math.round(+x*10)} × ${Math.round(+y*10)} = ${Math.round(+x*10)*Math.round(+y*10)}. Two decimal places altogether, so put 2 back: ${p}.`,
+    `Ignora los puntos: ${Math.round(+x*10)} × ${Math.round(+y*10)} = ${Math.round(+x*10)*Math.round(+y*10)}. Dos lugares decimales en total, así que devuelve 2: ${p}.`);
 }
 
 // ── u5d: Dividing Decimals ───────────────────────────────────
 function u5dEasy(){
   const whole=rand(2,5),ans=(rand(1,9)/10).toFixed(1),dividend=(whole* +ans).toFixed(1);
-  return mkB(`${dividend} ÷ ${whole} = ?`,`${dividend} ÷ ${whole} = ?`,ans,[String((+ans+.1).toFixed(1)),String((+ans-.1).toFixed(1)),String((+ans+.2).toFixed(1))]);
+  return withWhy(mkB(`${dividend} ÷ ${whole} = ?`,`${dividend} ÷ ${whole} = ?`,ans,[String((+ans+.1).toFixed(1)),String((+ans-.1).toFixed(1)),String((+ans+.2).toFixed(1))]),
+    `The divisor ${whole} is already whole, so divide straight through — check it: ${whole} × ${ans} = ${dividend}.`,
+    `El divisor ${whole} ya es entero, así que divide directamente — compruébalo: ${whole} × ${ans} = ${dividend}.`);
 }
 function u5dMedium(){
   if(rand(0,1)===0){
     const ans=rand(2,8),div=(rand(1,9)/10).toFixed(1),dividend=(ans* +div).toFixed(1);
-    return mkB(`${dividend} ÷ ${div} = ?`,`${dividend} ÷ ${div} = ?`,String(ans),nearWrongs(ans,3,2));
+    return withWhy(mkB(`${dividend} ÷ ${div} = ?`,`${dividend} ÷ ${div} = ?`,String(ans),nearWrongs(ans,3,2)),
+      `Move both points one place: ${dividend} ÷ ${div} becomes ${Math.round(+dividend*10)} ÷ ${Math.round(+div*10)} = ${ans}.`,
+      `Mueve ambos puntos un lugar: ${dividend} ÷ ${div} se convierte en ${Math.round(+dividend*10)} ÷ ${Math.round(+div*10)} = ${ans}.`);
   }
   return u5dEasy();
 }
 function u5dHard(){
   const a=(rand(2,9)/10).toFixed(1),b=(rand(2,5)/10).toFixed(1),ans=(+a / +b);
-  if(Number.isInteger(ans)) return mkB(`${a} ÷ ${b} = ?`,`${a} ÷ ${b} = ?`,String(ans),nearWrongs(ans,3,2));
+  if(Number.isInteger(ans)) return withWhy(mkB(`${a} ÷ ${b} = ?`,`${a} ÷ ${b} = ?`,String(ans),nearWrongs(ans,3,2)),
+    `Move both points one place: ${a} ÷ ${b} becomes ${Math.round(+a*10)} ÷ ${Math.round(+b*10)} = ${ans}.`,
+    `Mueve ambos puntos un lugar: ${a} ÷ ${b} se convierte en ${Math.round(+a*10)} ÷ ${Math.round(+b*10)} = ${ans}.`);
   return u5dMedium();
 }
 

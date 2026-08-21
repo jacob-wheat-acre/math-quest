@@ -21,6 +21,7 @@ const vm   = require('vm');
 // you confirm the harness still detects a bug rather than passing vacuously.
 const SRC = process.env.GENERATORS_SRC ||
             path.join(__dirname, '..', 'templates', '_generators.js');
+const EXPL = path.join(__dirname, '..', 'templates', '_explanations.js');
 const ROUNDS = parseInt(process.argv[2], 10) || 400;
 
 // The partial is browser code with no module system — it is concatenated into
@@ -32,11 +33,13 @@ const sandbox = { console, Math, JSON, String, Number, Array, Object, Set, Map,
                   powerup: {}, enabledUnits: [], IM_UNITS: [] };
 vm.createContext(sandbox);
 vm.runInContext(
+  (fs.existsSync(EXPL) ? fs.readFileSync(EXPL, 'utf8') + '\n' : '') +
   fs.readFileSync(SRC, 'utf8') +
-  '\n;globalThis.__x = {GENERATORS, genQ, CMAS_GEN, nearWrongs};',
+  '\n;globalThis.__x = {GENERATORS, genQ, CMAS_GEN, nearWrongs,' +
+  ' explanationFor: typeof explanationFor === "function" ? explanationFor : null};',
   sandbox
 );
-const { GENERATORS, genQ, CMAS_GEN } = sandbox.__x;
+const { GENERATORS, genQ, CMAS_GEN, explanationFor } = sandbox.__x;
 
 // Force the plain-generator path; the CMAS branch returns short-answer
 // questions with no `choices` and is fuzzed separately below.
@@ -44,6 +47,10 @@ const cmasSaved = { ...CMAS_GEN };
 Object.keys(CMAS_GEN).forEach(k => delete CMAS_GEN[k]);
 
 const ARTIFACT = /\.\d{4,}/;
+// For validating arithmetic asserted inside an explanation.
+const EQ = /(-?\d+(?:\.\d+)?)\s*([+−\-×÷])\s*(-?\d+(?:\.\d+)?)\s*=\s*(-?\d+(?:\.\d+)?)/g;
+const applyOp = (a, op, b) =>
+  op === '+' ? a + b : (op === '−' || op === '-') ? a - b : op === '×' ? a * b : a / b;
 const failures = [];
 const fail = (unit, diff, what, q) =>
   failures.push({ unit, diff, what, en: q && q.en, answer: q && q.answer,
@@ -72,6 +79,25 @@ for (const uid of Object.keys(GENERATORS)) {
       if (!cs.includes(String(q.answer)))      fail(uid, diff, 'answer missing from choices', q);
       if (cs.some(c => ARTIFACT.test(c)))      fail(uid, diff, 'float artifact in choices', q);
       if (ARTIFACT.test(String(q.answer)))     fail(uid, diff, 'float artifact in answer', q);
+
+      // Explanations: any "A op B = C" claim inside one must actually be true,
+      // and a question that carries its own worked line must name its answer.
+      if (explanationFor) {
+        const en = explanationFor(q, 'en'), es = explanationFor(q, 'es');
+        if (en) {
+          if (!es)                                  fail(uid, diff, 'explanation has no Spanish', q);
+          if (/NaN|undefined|Infinity/.test(en + es)) fail(uid, diff, 'explanation contains NaN/undefined', q);
+          EQ.lastIndex = 0;
+          let m;
+          while ((m = EQ.exec(en))) {
+            const got = applyOp(parseFloat(m[1]), m[2], parseFloat(m[3]));
+            if (Math.abs(got - parseFloat(m[4])) > 1e-6)
+              fail(uid, diff, `explanation states a false equation: "${m[0]}"`, q);
+          }
+          if (q.why && !en.includes(String(q.answer)))
+            fail(uid, diff, 'worked explanation never names the answer', q);
+        }
+      }
 
       if (q.choices_es) {
         if (q.choices_es.length !== cs.length) fail(uid, diff, 'choices_es length mismatch', q);

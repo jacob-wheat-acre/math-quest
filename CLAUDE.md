@@ -21,7 +21,8 @@ and `.css` partials as well as `.html`, so an `*.html` glob is not enough.
 | File | Contents |
 |---|---|
 | `index.html` | markup, app logic, screens, game loop (~1,890 lines) |
-| `_generators.js` | question generators, `genQ`, math helpers (~2,080 lines) |
+| `_explanations.js` | `withWhy()`, the `STRATEGY` hints, `explanationFor()` |
+| `_generators.js` | question generators, `genQ`, math helpers (~2,130 lines) |
 | `_i18n.js` | the `STRINGS` table, EN + ES |
 | `_styles.css` | all CSS |
 
@@ -41,7 +42,22 @@ node tests/fuzz_generators.js 2000     # slower, more thorough
 
 Fuzzes every question generator for the bugs that have actually shipped:
 duplicate options, a missing answer, float artifacts in distractors, and Spanish
-labels that do not match the option they grade. To confirm the harness still
+labels that do not match the option they grade. It also verifies explanations:
+every "A op B = C" claim inside one must actually be true, a worked line must
+name its own answer, and nothing may be missing its Spanish.
+
+## Explanations
+
+A wrong answer shows a "why" panel, in two layers:
+
+1. `withWhy(q, en, es)` attaches a **worked line carrying the real numbers** —
+   best where the maths is mechanical. Prototyped across all of u5 (decimals).
+2. `STRATEGY[subTopicId]` in `_explanations.js` is a **hand-written strategy
+   hint** used when a question has no worked line of its own.
+
+To extend to another unit: add its `STRATEGY` entries first (instant coverage
+for the whole unit), then attach `withWhy()` to individual generators over time.
+`_explanations.js` must be included **before** `_generators.js`. To confirm the harness still
 detects real bugs rather than passing vacuously, point it at an older copy:
 
 ```bash
