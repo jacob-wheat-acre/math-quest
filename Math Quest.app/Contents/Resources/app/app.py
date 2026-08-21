@@ -148,8 +148,11 @@ LEVEL_EMOJIS     = [''] + [l['emoji'] for l in LEVELS]
 AV_EMOJIS     = {'knight': '🤺', 'archer': '🏹', 'mage': '🧙', 'wizard': '🧙‍♀️',
                  'bard': '🎭', 'dragon': '🐉', 'legend': '🌟'}
 
-# All valid IM unit IDs
-IM_UNITS = [f'u{i}' for i in range(1, 9)]
+# All valid IM unit IDs. u9 ("Putting It All Together") is included: it is a
+# real unit students play, so its question results must validate and its XP must
+# be credited. Leaving it out silently 400'd every u9 answer and kept u9 out of
+# unit XP, diagnostics and the guild's By Topic board.
+IM_UNITS = [f'u{i}' for i in range(1, 10)]
 
 def parent_unit(uid):
     """Map a sub-topic ID to its parent unit ('u1a' -> 'u1'); pass others through.
@@ -170,6 +173,7 @@ IM_UNIT_META = {
     'u6': (6, 'Expressions and Equations',   '🔮'),
     'u7': (7, 'Rational Numbers',            '🧭'),
     'u8': (8, 'Data Sets and Distributions', '📊'),
+    'u9': (9, 'Putting It All Together',   '🌟'),
 }
 
 # Names are rendered on the student, teacher and display screens. Output is
@@ -617,9 +621,7 @@ def api_guild():
             # An unknown unit used to fall through to the `else` below, which
             # silently served the all-time leaderboard dressed up as a topic
             # ranking — wrong rows, and scores that were total XP rather than
-            # unit XP. u9 ("Putting It All Together") hits this every time: it
-            # is a mixed-review unit, so give_reward never credits unit XP to
-            # it and it can never rank. Answer honestly with an empty board.
+            # unit XP. Answer with an empty board instead.
             all_rows = [] if unit_id not in IM_UNIT_META else c.execute(
                 "SELECT name, xp, level, items, rounds_played, COALESCE(unit_xp,'{}'), COALESCE(cosmetics,'{}') FROM characters"
             ).fetchall()
