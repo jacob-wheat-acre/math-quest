@@ -1185,48 +1185,53 @@ function applyVocabBridge(text){
 }
 
 // ─── Cosmetics catalog ───────────────────────────────────────
+// Unlock thresholds come from app.py's COSMETICS table — the single source of
+// truth, and the same numbers the server enforces on /equip. The visual data
+// (palettes, emoji, icons) stays here; only the XP gates are injected.
+const COSMETIC_XP = {{ cosmetic_xp|tojson }};
+
 const THEMES = {
-  arcane:{ name:'Arcane', name_es:'Arcano',  emoji:'🔮', xp:0,
+  arcane:{ name:'Arcane', name_es:'Arcano',  emoji:'🔮',
     vars:{'--bg':'#0d0c1d','--surface':'#16152b','--card':'#1e1d38','--card2':'#252448',
           '--accent':'#a855f7','--text':'#f0eeff','--muted':'#7b78a8'},
     bgImage:'radial-gradient(ellipse at 15% 10%,rgba(168,85,247,.12) 0%,transparent 55%),radial-gradient(ellipse at 85% 85%,rgba(245,158,11,.07) 0%,transparent 55%)' },
-  forest:{ name:'Forest', name_es:'Bosque',  emoji:'🌿', xp:900,
+  forest:{ name:'Forest', name_es:'Bosque',  emoji:'🌿',
     vars:{'--bg':'#071a0d','--surface':'#0d2318','--card':'#132e1f','--card2':'#183a28',
           '--accent':'#4ade80','--text':'#e6f5ec','--muted':'#5a8a6c'},
     bgImage:'radial-gradient(ellipse at 20% 15%,rgba(74,222,128,.13) 0%,transparent 55%),radial-gradient(ellipse at 80% 80%,rgba(0,212,170,.08) 0%,transparent 55%)' },
-  ember:{ name:'Ember',  name_es:'Brasa',    emoji:'🔥', xp:2100,
+  ember:{ name:'Ember',  name_es:'Brasa',    emoji:'🔥',
     vars:{'--bg':'#190b03','--surface':'#241108','--card':'#31160a','--card2':'#3c1d0e',
           '--accent':'#ff6b35','--text':'#fff0e8','--muted':'#9a5a38'},
     bgImage:'radial-gradient(ellipse at 15% 10%,rgba(255,107,53,.14) 0%,transparent 55%),radial-gradient(ellipse at 85% 85%,rgba(245,158,11,.09) 0%,transparent 55%)' },
-  ocean:{ name:'Tide',   name_es:'Marea',    emoji:'🌊', xp:3900,
+  ocean:{ name:'Tide',   name_es:'Marea',    emoji:'🌊',
     vars:{'--bg':'#030d1a','--surface':'#081426','--card':'#0c1c33','--card2':'#102540',
           '--accent':'#60a5fa','--text':'#e5eeff','--muted':'#4d6e92'},
     bgImage:'radial-gradient(ellipse at 20% 15%,rgba(96,165,250,.13) 0%,transparent 55%),radial-gradient(ellipse at 80% 80%,rgba(0,212,170,.08) 0%,transparent 55%)' },
-  void:{ name:'Void',    name_es:'Vacío',    emoji:'🌙', xp:9300,
+  void:{ name:'Void',    name_es:'Vacío',    emoji:'🌙',
     vars:{'--bg':'#050408','--surface':'#090810','--card':'#0e0c18','--card2':'#13101f',
           '--accent':'#818cf8','--text':'#d5d2f8','--muted':'#4d4a6a'},
     bgImage:'radial-gradient(ellipse at 20% 15%,rgba(129,140,248,.10) 0%,transparent 55%),radial-gradient(ellipse at 80% 80%,rgba(167,139,250,.06) 0%,transparent 55%)' },
-  solar:{ name:'Solar',  name_es:'Solar',    emoji:'☀️', xp:17100,
+  solar:{ name:'Solar',  name_es:'Solar',    emoji:'☀️',
     vars:{'--bg':'#181200','--surface':'#221b00','--card':'#2c2300','--card2':'#352c00',
           '--accent':'#f59e0b','--text':'#fff8e0','--muted':'#8a7030'},
     bgImage:'radial-gradient(ellipse at 15% 10%,rgba(245,158,11,.16) 0%,transparent 55%),radial-gradient(ellipse at 85% 85%,rgba(255,107,53,.09) 0%,transparent 55%)' },
 };
 const AVATARS = [
-  {id:'auto',   emoji:null,  name:'Auto (Level)',  name_es:'Auto (Nivel)',       xp:0},
-  {id:'knight', emoji:'⚔️', name:'Knight',         name_es:'Caballero',          xp:2100},
-  {id:'archer', emoji:'🏹', name:'Archer',          name_es:'Arquero',            xp:3900},
-  {id:'mage',   emoji:'🔮', name:'Mage',            name_es:'Mago',               xp:6300},
-  {id:'wizard', emoji:'🧙', name:'Wizard',          name_es:'Brujo',              xp:9300},
-  {id:'bard',   emoji:'🎭', name:'Bard',            name_es:'Bardo',              xp:12900},
-  {id:'dragon', emoji:'🐉', name:'Dragon Rider',    name_es:'Jinete de Dragón',   xp:27600},
-  {id:'legend', emoji:'🌟', name:'Legend',          name_es:'Leyenda',            xp:43500},
+  {id:'auto',   emoji:null,  name:'Auto (Level)',  name_es:'Auto (Nivel)'},
+  {id:'knight', emoji:'⚔️', name:'Knight',         name_es:'Caballero'},
+  {id:'archer', emoji:'🏹', name:'Archer',          name_es:'Arquero'},
+  {id:'mage',   emoji:'🔮', name:'Mage',            name_es:'Mago'},
+  {id:'wizard', emoji:'🧙', name:'Wizard',          name_es:'Brujo'},
+  {id:'bard',   emoji:'🎭', name:'Bard',            name_es:'Bardo'},
+  {id:'dragon', emoji:'🐉', name:'Dragon Rider',    name_es:'Jinete de Dragón'},
+  {id:'legend', emoji:'🌟', name:'Legend',          name_es:'Leyenda'},
 ];
 const FRAMES = [
-  {id:'none',   name:'No Frame', name_es:'Sin Marco', xp:0,      icon:'✕'},
-  {id:'silver', name:'Silver',   name_es:'Plata',     xp:6300,   icon:'🥈'},
-  {id:'gold',   name:'Gold',     name_es:'Oro',       xp:12900,  icon:'👑'},
-  {id:'dragon', name:'Dragon',   name_es:'Dragón',    xp:21900,  icon:'🐉'},
-  {id:'legend', name:'Legend',   name_es:'Leyenda',   xp:34500,  icon:'🌟'},
+  {id:'none',   name:'No Frame', name_es:'Sin Marco', icon:'✕'},
+  {id:'silver', name:'Silver',   name_es:'Plata',     icon:'🥈'},
+  {id:'gold',   name:'Gold',     name_es:'Oro',       icon:'👑'},
+  {id:'dragon', name:'Dragon',   name_es:'Dragón',    icon:'🐉'},
+  {id:'legend', name:'Legend',   name_es:'Leyenda',   icon:'🌟'},
 ];
 
 // Flat XP amounts for the bonus items. Both the description a student reads and
@@ -4482,7 +4487,8 @@ function _wcBadge(isEquipped, unlocked, xp){
 function renderWardrobeThemes(el){
   const equipped = character.cosmetics?.theme || 'arcane';
   const cards = Object.entries(THEMES).map(([id,th]) => {
-    const unlocked  = character.xp >= th.xp;
+    const reqXp     = COSMETIC_XP.theme[id];
+    const unlocked  = character.xp >= reqXp;
     const isEquipped = equipped === id;
     const cls = `wardrobe-card ${unlocked?'unlocked':''} ${isEquipped?'equipped':''} ${!unlocked?'locked':''}`;
     const fn  = unlocked && !isEquipped ? `equipItem('theme','${id}')` : '';
@@ -4490,8 +4496,8 @@ function renderWardrobeThemes(el){
     return `<div class="${cls}" onclick="${fn}">
       <div class="wc-preview" style="background:${th.vars['--card']};border:2px solid ${th.vars['--accent']}">${th.emoji}</div>
       <div class="wc-name">${thName}</div>
-      <div class="wc-xp">${th.xp ? th.xp.toLocaleString()+' XP' : t('wc_starter')}</div>
-      ${_wcBadge(isEquipped, unlocked, th.xp)}
+      <div class="wc-xp">${reqXp ? reqXp.toLocaleString()+' XP' : t('wc_starter')}</div>
+      ${_wcBadge(isEquipped, unlocked, reqXp)}
     </div>`;
   }).join('');
   el.innerHTML = `<div class="wardrobe-grid">${cards}</div>`;
@@ -4501,7 +4507,8 @@ function renderWardrobeAvatars(el){
   const equipped   = character.cosmetics?.avatar || 'auto';
   const levelEmoji = getLevelInfo(character.xp).emoji;
   const cards = AVATARS.map(a => {
-    const unlocked  = character.xp >= a.xp;
+    const reqXp     = COSMETIC_XP.avatar[a.id];
+    const unlocked  = character.xp >= reqXp;
     const isEquipped = equipped === a.id;
     const cls = `wardrobe-card ${unlocked?'unlocked':''} ${isEquipped?'equipped':''} ${!unlocked?'locked':''}`;
     const fn  = unlocked && !isEquipped ? `equipItem('avatar','${a.id}')` : '';
@@ -4509,8 +4516,8 @@ function renderWardrobeAvatars(el){
     return `<div class="${cls}" onclick="${fn}">
       <div class="wc-emoji">${a.emoji || levelEmoji}</div>
       <div class="wc-name">${aName}</div>
-      <div class="wc-xp">${a.xp ? a.xp.toLocaleString()+' XP' : t('wc_free')}</div>
-      ${_wcBadge(isEquipped, unlocked, a.xp)}
+      <div class="wc-xp">${reqXp ? reqXp.toLocaleString()+' XP' : t('wc_free')}</div>
+      ${_wcBadge(isEquipped, unlocked, reqXp)}
     </div>`;
   }).join('');
   el.innerHTML = `<div class="wardrobe-grid">${cards}</div>`;
@@ -4519,7 +4526,8 @@ function renderWardrobeAvatars(el){
 function renderWardrobeFrames(el){
   const equipped = character.cosmetics?.frame || 'none';
   const cards = FRAMES.map(f => {
-    const unlocked  = character.xp >= f.xp;
+    const reqXp     = COSMETIC_XP.frame[f.id];
+    const unlocked  = character.xp >= reqXp;
     const isEquipped = equipped === f.id;
     const cls   = `wardrobe-card ${unlocked?'unlocked':''} ${isEquipped?'equipped':''} ${!unlocked?'locked':''}`;
     const fn    = unlocked && !isEquipped ? `equipItem('frame','${f.id}')` : '';
@@ -4529,8 +4537,8 @@ function renderWardrobeFrames(el){
     return `<div class="${cls}" onclick="${fn}">
       <div class="wc-preview ${fCls}" style="${style};border-radius:10px">${f.icon}</div>
       <div class="wc-name">${fName}</div>
-      <div class="wc-xp">${f.xp ? f.xp.toLocaleString()+' XP' : t('wc_free')}</div>
-      ${_wcBadge(isEquipped, unlocked, f.xp)}
+      <div class="wc-xp">${reqXp ? reqXp.toLocaleString()+' XP' : t('wc_free')}</div>
+      ${_wcBadge(isEquipped, unlocked, reqXp)}
     </div>`;
   }).join('');
   el.innerHTML = `<div class="wardrobe-grid">${cards}</div>`;

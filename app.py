@@ -147,6 +147,20 @@ LEVELS = [
 LEVEL_THRESHOLDS = [l['xp'] for l in LEVELS]
 LEVEL_TITLES     = [''] + [l['title'] for l in LEVELS]
 LEVEL_EMOJIS     = [''] + [l['emoji'] for l in LEVELS]
+# XP required to unlock each cosmetic. The client used to hold these thresholds
+# alone and the server accepted whatever it was told, so any student could equip
+# the Legend frame at 10 XP by posting to /api/character/<name>/equip. The
+# wardrobe screen now reads these same numbers (injected into index.html), so
+# what the student sees as locked is exactly what the server refuses.
+COSMETICS = {
+    'theme':  {'arcane': 0, 'forest': 900, 'ember': 2100, 'ocean': 3900,
+               'void': 9300, 'solar': 17100},
+    'avatar': {'auto': 0, 'knight': 2100, 'archer': 3900, 'mage': 6300,
+               'wizard': 9300, 'bard': 12900, 'dragon': 27600, 'legend': 43500},
+    'frame':  {'none': 0, 'silver': 6300, 'gold': 12900, 'dragon': 21900,
+               'legend': 34500},
+}
+
 AV_EMOJIS     = {'knight': '🤺', 'archer': '🏹', 'mage': '🧙', 'wizard': '🧙‍♀️',
                  'bard': '🎭', 'dragon': '🐉', 'legend': '🌟'}
 
@@ -375,7 +389,7 @@ def api_auth():
 # ── Game routes ───────────────────────────────────────────────
 @app.route('/')
 def index():
-    return render_template('index.html', levels=LEVELS)
+    return render_template('index.html', levels=LEVELS, cosmetic_xp=COSMETICS)
 
 @app.route('/favicon.ico')
 def favicon():
@@ -511,17 +525,19 @@ def equip_cosmetic(name):
     d     = request.get_json(force=True)
     ctype = str(d.get('type', ''))
     cid   = str(d.get('id', ''))
-    valid = {
-        'theme':  {'arcane', 'forest', 'ember', 'ocean', 'void', 'solar'},
-        'avatar': {'auto', 'knight', 'archer', 'mage', 'wizard', 'bard', 'dragon', 'legend'},
-        'frame':  {'none', 'silver', 'gold', 'dragon', 'legend'},
-    }
-    if ctype not in valid or cid not in valid[ctype]:
+    if ctype not in COSMETICS or cid not in COSMETICS[ctype]:
         return jsonify({'ok': False, 'error': 'invalid'}), 400
     with sqlite3.connect(DB) as c:
-        row = c.execute("SELECT COALESCE(cosmetics,'{}') FROM characters WHERE name=?", (name,)).fetchone()
+        row = c.execute(
+            "SELECT COALESCE(cosmetics,'{}'), xp FROM characters WHERE name=?", (name,)
+        ).fetchone()
         if not row:
             return jsonify({'ok': False, 'error': 'not found'}), 404
+        # Enforce the unlock here, not just in the wardrobe UI. A locked item is
+        # refused however the request was made.
+        required = COSMETICS[ctype][cid]
+        if row[1] < required:
+            return jsonify({'ok': False, 'error': 'locked', 'required_xp': required}), 403
         cosmetics        = json.loads(row[0] or '{}')
         cosmetics[ctype] = cid
         c.execute('UPDATE characters SET cosmetics=? WHERE name=?', (json.dumps(cosmetics), name))
