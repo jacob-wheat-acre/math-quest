@@ -202,6 +202,85 @@ DIFF_ICONS  = ['🟢', '🟡', '🔴']
 MAX_ROUND_XP    = 25000
 MAX_ROUND_ITEMS = 10
 
+# ── Skins catalog ────────────────────────────────────────────
+# Cosmetics used to unlock at fixed XP thresholds, so every student at a given
+# level had exactly the same things and nobody chose anything. They are now
+# bought with coins, which decouples what you own from how far you have got and
+# makes a collection something a student assembles rather than arrives at.
+#
+# Adding a skin later is one line here — the wardrobe, the shop, the display
+# board and the teacher view all read this table (see #20).
+PRICES = {'common': 40, 'uncommon': 80, 'rare': 150, 'legendary': 300}
+
+def _s(sid, typ, emoji, name, name_es, rarity):
+    return {'id': sid, 'type': typ, 'emoji': emoji, 'name': name,
+            'name_es': name_es, 'rarity': rarity, 'price': PRICES[rarity]}
+
+SKINS = [
+    # ── Avatars: the original eight, kept exactly as they were ──
+    _s('auto',   'avatar', None,  'Auto (Level)',  'Auto (Nivel)',        'common'),
+    _s('knight', 'avatar', '⚔️', 'Knight', 'Caballero',         'uncommon'),
+    _s('archer', 'avatar', '🏹', 'Archer',  'Arquero',            'uncommon'),
+    _s('mage',   'avatar', '🔮', 'Mage',    'Mago',               'rare'),
+    _s('wizard', 'avatar', '🧙', 'Wizard',  'Brujo',              'rare'),
+    _s('bard',   'avatar', '🎭', 'Bard',    'Bardo',              'rare'),
+    _s('dragon', 'avatar', '🐉', 'Dragon Rider', 'Jinete de Dragón', 'legendary'),
+    _s('legend', 'avatar', '🌟', 'Legend',  'Leyenda',            'legendary'),
+    # ── Avatars: a second, non-fantasy track ──
+    _s('sorceress','avatar','🧙‍♀️','Sorceress','Hechicera','rare'),
+    _s('stargazer','avatar','🔭','Stargazer','Observadora de Estrellas','uncommon'),
+    _s('artist',   'avatar','🎨','Artist',   'Artista',           'uncommon'),
+    _s('scientist','avatar','🧪','Scientist','Científica',   'rare'),
+    _s('athlete',  'avatar','⚽',    'Athlete',  'Atleta',            'uncommon'),
+    _s('astronaut','avatar','🚀','Astronaut','Astronauta',        'legendary'),
+    _s('chef',     'avatar','👩‍🍳','Chef','Chef',   'uncommon'),
+    _s('detective','avatar','🕵️','Detective','Detective',   'rare'),
+    # ── Avatars: the silly shelf ──
+    _s('taco',    'avatar','🌮','Mighty Taco',   'Taco Poderoso', 'common'),
+    _s('duck',    'avatar','🦆','Rubber Duck',   'Pato de Goma',  'common'),
+    _s('cactus',  'avatar','🌵','Prickly Pete',  'Pete Espinoso', 'common'),
+    _s('sloth',   'avatar','🦥','Speedy Sloth',  'Perezoso Veloz','common'),
+    _s('robot',   'avatar','🤖','Beep Boop',     'Bip Bop',       'uncommon'),
+    _s('ghost',   'avatar','👻','Boo',           'Bu',            'uncommon'),
+    _s('unicorn', 'avatar','🦄','Unicorn',       'Unicornio',     'rare'),
+    _s('alien',   'avatar','👽','Visitor',       'Visitante',     'rare'),
+    _s('narwhal', 'avatar','🐋','Narwhal',       'Narval',        'rare'),
+    _s('crown',   'avatar','👑','Royalty',       'Realeza',       'legendary'),
+    _s('phoenix', 'avatar','🦅','Phoenix',       'Fénix',    'legendary'),
+    # ── Themes ──
+    _s('arcane', 'theme', '🔮', 'Arcane', 'Arcano',  'common'),
+    _s('forest', 'theme', '🌿', 'Forest', 'Bosque',  'common'),
+    _s('ember',  'theme', '🔥', 'Ember',  'Brasa',   'uncommon'),
+    _s('ocean',  'theme', '🌊', 'Tide',   'Marea',   'uncommon'),
+    _s('void',   'theme', '🌙', 'Void',   'Vacío', 'rare'),
+    _s('solar',  'theme', '☀️', 'Solar', 'Solar',  'legendary'),
+    # ── Frames ──
+    _s('none',   'frame', '✕', 'No Frame', 'Sin Marco', 'common'),
+    _s('silver', 'frame', '🥈', 'Silver', 'Plata',   'uncommon'),
+    _s('gold',   'frame', '👑', 'Gold',   'Oro',     'rare'),
+    _s('dragon', 'frame', '🐉', 'Dragon', 'Dragón', 'legendary'),
+    _s('legend', 'frame', '🌟', 'Legend', 'Leyenda', 'legendary'),
+]
+SKIN_BY_TYPE = {}
+for _sk in SKINS:
+    SKIN_BY_TYPE.setdefault(_sk['type'], {})[_sk['id']] = _sk
+
+# Everyone starts owning the defaults, so nobody can be left with nothing equipped.
+FREE_SKINS = {'avatar': ['auto'], 'theme': ['arcane'], 'frame': ['none']}
+
+# Coins per round. Deliberately the same gradient as the XP multiplier in #4:
+# what you earn to spend on skins tracks the difficulty you actually faced and
+# how well you did, so chasing a collection pulls toward harder maths rather
+# than away from it.
+COIN_BASE      = 10
+COIN_DIFF_MULT = [1.0, 1.5, 2.0]
+
+def coins_for_round(faced_band, correct):
+    '''Coins for one round: base x difficulty faced x how well it went.'''
+    band = max(0, min(int(faced_band), 2))
+    acc  = max(0, min(int(correct), 10)) / 10
+    return int(round(COIN_BASE * COIN_DIFF_MULT[band] * (0.5 + acc)))
+
 # XP required to unlock each cosmetic. The client used to hold these thresholds
 # alone and the server accepted whatever it was told, so any student could equip
 # the Legend frame at 10 XP by posting to /api/character/<name>/equip. The
@@ -216,19 +295,9 @@ COSMETICS = {
                'legend': 34500},
 }
 
-# Avatar catalog. The client used to own this table and the two had drifted:
-# knight, mage and wizard rendered as different emoji on the display board than
-# in the wardrobe where the student chose them. The student-facing emoji win.
-AVATARS = [
-    {'id': "auto", 'emoji': None, 'name': "Auto (Level)", 'name_es': "Auto (Nivel)"},
-    {'id': "knight", 'emoji': "⚔️", 'name': "Knight", 'name_es': "Caballero"},
-    {'id': "archer", 'emoji': "🏹", 'name': "Archer", 'name_es': "Arquero"},
-    {'id': "mage", 'emoji': "🔮", 'name': "Mage", 'name_es': "Mago"},
-    {'id': "wizard", 'emoji': "🧙", 'name': "Wizard", 'name_es': "Brujo"},
-    {'id': "bard", 'emoji': "🎭", 'name': "Bard", 'name_es': "Bardo"},
-    {'id': "dragon", 'emoji': "🐉", 'name': "Dragon Rider", 'name_es': "Jinete de Dragón"},
-    {'id': "legend", 'emoji': "🌟", 'name': "Legend", 'name_es': "Leyenda"},
-]
+# Avatars, derived from the skins catalog (the single source since #20).
+AVATARS = [{'id': k['id'], 'emoji': k['emoji'], 'name': k['name'], 'name_es': k['name_es']}
+           for k in SKINS if k['type'] == 'avatar']
 # 'auto' has no emoji of its own — char_emoji falls back to the level emoji.
 AV_EMOJIS = {a['id']: a['emoji'] for a in AVATARS if a['emoji']}
 
@@ -607,6 +676,8 @@ def init_db():
             'ALTER TABLE characters ADD COLUMN pin           TEXT DEFAULT NULL',
             'ALTER TABLE characters ADD COLUMN week_rounds   INTEGER DEFAULT 0',
             'ALTER TABLE characters ADD COLUMN difficulty    INTEGER DEFAULT 2',
+            'ALTER TABLE characters ADD COLUMN coins         INTEGER DEFAULT 0',
+            "ALTER TABLE characters ADD COLUMN owned_skins   TEXT DEFAULT '[]'",
         ]:
             try:
                 c.execute(col_sql)
@@ -662,6 +733,24 @@ def init_db():
         for uid in IM_UNITS:
             c.execute('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', (uid, '1'))
         c.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('week_start', ?)", (this_monday(),))
+        # One-time: cosmetics used to unlock at XP thresholds. Grant every student
+        # what their XP had already earned them, so the move to coins never takes
+        # away something they had. Runs only for rows with no collection yet.
+        try:
+            for cname, cxp, owned_json in c.execute(
+                    "SELECT name, xp, COALESCE(owned_skins,'[]') FROM characters").fetchall():
+                if json.loads(owned_json or '[]'):
+                    continue
+                owned = {i for ids in FREE_SKINS.values() for i in ids}
+                for typ, table in COSMETICS.items():
+                    for sid, need in table.items():
+                        if cxp >= need:
+                            owned.add(sid)
+                c.execute('UPDATE characters SET owned_skins=? WHERE name=?',
+                          (json.dumps(sorted(owned)), cname))
+        except Exception:
+            pass
+
         # Migrate: recalculate all stored levels in case LEVEL_THRESHOLDS changed
         try:
             char_rows = c.execute('SELECT name, xp FROM characters').fetchall()
@@ -710,6 +799,7 @@ def index():
     return render_template('index.html', levels=LEVELS, cosmetic_xp=COSMETICS,
                            unit_groups=UNIT_GROUPS_JS, sub_topics=SUB_TOPICS_JS,
                            items=ITEMS, avatars=AVATARS,
+                           skins=SKINS, free_skins=FREE_SKINS,
                            diff_balance={'xp_mult': DIFF_XP_MULT,
                                          'top_acc': DIFF_TOP_ACC,
                                          'mid_acc': DIFF_MID_ACC,
@@ -826,7 +916,7 @@ def get_character(name):
     with sqlite3.connect(DB) as c:
         maybe_reset_week(c)     # this route reads week_xp, so it must rotate first
         row = c.execute(
-            "SELECT xp, level, items, rounds_played, COALESCE(cosmetics,'{}'), COALESCE(unit_xp,'{}'), COALESCE(week_xp,0), COALESCE(unit_rounds,'{}'), COALESCE(difficulty,2) FROM characters WHERE name=?", (name,)
+            "SELECT xp, level, items, rounds_played, COALESCE(cosmetics,'{}'), COALESCE(unit_xp,'{}'), COALESCE(week_xp,0), COALESCE(unit_rounds,'{}'), COALESCE(difficulty,2), COALESCE(coins,0), COALESCE(owned_skins,'[]') FROM characters WHERE name=?", (name,)
         ).fetchone()
         if not row:
             # Read-only: characters are created via /api/auth (which enforces the
@@ -835,14 +925,18 @@ def get_character(name):
             return jsonify({'name': name, 'xp': 0, 'level': 1,
                             'items': [], 'rounds_played': 0, 'new': True,
                             'cosmetics': {}, 'unit_xp': {}, 'week_xp': 0, 'unit_rounds': {},
-                            'difficulty': 2})
-        xp, level, items_json, rounds, cosmetics_json, unit_xp_json, week_xp, unit_rounds_json, difficulty = row
+                            'difficulty': 2, 'coins': 0,
+                            'owned': sorted({i for ids in FREE_SKINS.values() for i in ids})})
+        xp, level, items_json, rounds, cosmetics_json, unit_xp_json, week_xp, unit_rounds_json, difficulty, coins, owned_json = row
         return jsonify({'name': name, 'xp': xp, 'level': level,
                         'items': json.loads(items_json or '[]'),
                         'rounds_played': rounds, 'new': False,
                         'cosmetics': json.loads(cosmetics_json or '{}'),
                         'unit_xp': json.loads(unit_xp_json or '{}'),
                         'week_xp': week_xp, 'difficulty': difficulty,
+                        'coins': coins,
+                        'owned': sorted(set(json.loads(owned_json or '[]'))
+                                        | {i for ids in FREE_SKINS.values() for i in ids}),
                         'unit_rounds': json.loads(unit_rounds_json or '{}')})
 
 @app.route('/api/character/<name>/equip', methods=['POST'])
@@ -853,19 +947,20 @@ def equip_cosmetic(name):
     d     = request.get_json(force=True)
     ctype = str(d.get('type', ''))
     cid   = str(d.get('id', ''))
-    if ctype not in COSMETICS or cid not in COSMETICS[ctype]:
+    if ctype not in SKIN_BY_TYPE or cid not in SKIN_BY_TYPE[ctype]:
         return jsonify({'ok': False, 'error': 'invalid'}), 400
     with sqlite3.connect(DB) as c:
         row = c.execute(
-            "SELECT COALESCE(cosmetics,'{}'), xp FROM characters WHERE name=?", (name,)
+            "SELECT COALESCE(cosmetics,'{}'), xp, COALESCE(owned_skins,'[]') FROM characters WHERE name=?", (name,)
         ).fetchone()
         if not row:
             return jsonify({'ok': False, 'error': 'not found'}), 404
-        # Enforce the unlock here, not just in the wardrobe UI. A locked item is
-        # refused however the request was made.
-        required = COSMETICS[ctype][cid]
-        if row[1] < required:
-            return jsonify({'ok': False, 'error': 'locked', 'required_xp': required}), 403
+        # You may only wear what you own. Enforced here, not just in the
+        # wardrobe UI, so a crafted request cannot equip an unbought skin.
+        owned = set(json.loads(row[2] or '[]')) | {i for ids in FREE_SKINS.values() for i in ids}
+        if cid not in owned:
+            return jsonify({'ok': False, 'error': 'not owned',
+                            'price': SKIN_BY_TYPE[ctype][cid]['price']}), 403
         cosmetics        = json.loads(row[0] or '{}')
         cosmetics[ctype] = cid
         c.execute('UPDATE characters SET cosmetics=? WHERE name=?', (json.dumps(cosmetics), name))
@@ -926,6 +1021,80 @@ def practice_targets(name):
     return jsonify({'ok': True, 'topics': out,
                     'weak': [r['sub_id'] for r in out if r['weak']]})
 
+# How many skins rotate through the featured slot each week.
+FEATURED_SLOTS = 3
+
+def featured_skins():
+    """The skins on offer this week.
+
+    Seeded by the week's Monday so the shop is stable for the whole week and
+    changes on Monday morning — that turnover is what gives a student a reason
+    to look again. Free defaults are never featured.
+    """
+    pool = [k['id'] for k in SKINS
+            if k['id'] not in {i for ids in FREE_SKINS.values() for i in ids}]
+    rng = random.Random(this_monday())
+    rng.shuffle(pool)
+    return pool[:FEATURED_SLOTS]
+
+# Featured skins are discounted, which is the pull to buy now rather than later.
+FEATURED_DISCOUNT = 0.75
+
+def skin_price(skin, featured):
+    return int(round(skin['price'] * FEATURED_DISCOUNT)) if skin['id'] in featured else skin['price']
+
+@app.route('/api/character/<name>/shop')
+def api_shop(name):
+    """The catalog, priced, with what this student already owns marked."""
+    name = clean_name(name)
+    if not name:
+        return jsonify({'ok': False, 'error': 'invalid name'}), 400
+    with sqlite3.connect(DB) as c:
+        row = c.execute("SELECT COALESCE(coins,0), COALESCE(owned_skins,'[]') FROM characters WHERE name=?",
+                        (name,)).fetchone()
+    coins = row[0] if row else 0
+    owned = set(json.loads(row[1] or '[]')) if row else set()
+    owned |= {i for ids in FREE_SKINS.values() for i in ids}
+    feat  = featured_skins()
+    return jsonify({
+        'ok': True, 'coins': coins, 'featured': feat,
+        'skins': [dict(k, price=skin_price(k, feat),
+                       owned=k['id'] in owned,
+                       featured=k['id'] in feat) for k in SKINS],
+    })
+
+@app.route('/api/character/<name>/buy', methods=['POST'])
+def api_buy(name):
+    """Buy one skin. The price and the wallet are both checked here, never
+    trusted from the client — the same lesson as #18."""
+    name = clean_name(name)
+    if not name:
+        return jsonify({'ok': False, 'error': 'invalid name'}), 400
+    d      = request.get_json(force=True)
+    typ    = str(d.get('type', ''))
+    sid    = str(d.get('id', ''))
+    skin   = SKIN_BY_TYPE.get(typ, {}).get(sid)
+    if not skin:
+        return jsonify({'ok': False, 'error': 'unknown skin'}), 400
+    with sqlite3.connect(DB) as c:
+        row = c.execute("SELECT COALESCE(coins,0), COALESCE(owned_skins,'[]') FROM characters WHERE name=?",
+                        (name,)).fetchone()
+        if not row:
+            return jsonify({'ok': False, 'error': 'not found'}), 404
+        coins = row[0]
+        owned = set(json.loads(row[1] or '[]')) | {i for ids in FREE_SKINS.values() for i in ids}
+        if sid in owned:
+            return jsonify({'ok': False, 'error': 'already owned'}), 400
+        price = skin_price(skin, featured_skins())
+        if coins < price:
+            return jsonify({'ok': False, 'error': 'not enough coins',
+                            'price': price, 'coins': coins}), 402
+        owned.add(sid)
+        c.execute('UPDATE characters SET coins=?, owned_skins=? WHERE name=?',
+                  (coins - price, json.dumps(sorted(owned)), name))
+    return jsonify({'ok': True, 'coins': coins - price, 'owned': sorted(owned),
+                    'bought': sid, 'price': price})
+
 @app.route('/api/character/<name>/difficulty', methods=['POST'])
 def set_difficulty(name):
     """Students choose their own challenge level; the teacher sees what they picked."""
@@ -961,6 +1130,12 @@ def give_reward(name):
     new_items = [i for i in d.get('items', []) if i in ITEMS][:MAX_ROUND_ITEMS]
     unit_id   = str(d.get('unit', ''))   # topic played (sub-topic like 'u1a', parent 'u1'–'u9', or 'mix')
     lang      = 'es' if d.get('lang') == 'es' else 'en'
+    try:
+        faced   = max(0, min(2, int(d.get('faced_difficulty', 0))))
+        correct = max(0, min(10, int(d.get('correct', 0))))
+    except (TypeError, ValueError):
+        faced, correct = 0, 0
+    coins_earned = coins_for_round(faced, correct)
 
     # Map sub-topic ID (e.g. 'u1a') to parent unit ID (e.g. 'u1') for XP credit
     credit_unit = parent_unit(unit_id)
@@ -970,18 +1145,18 @@ def give_reward(name):
         row = c.execute(
             'SELECT xp, items, rounds_played, COALESCE(week_xp,0), COALESCE(unit_xp,"{}"), '
             'COALESCE(rounds_en,0), COALESCE(rounds_es,0), COALESCE(unit_rounds,"{}"), '
-            'COALESCE(week_rounds,0) FROM characters WHERE name=?',
+            'COALESCE(week_rounds,0), COALESCE(coins,0) FROM characters WHERE name=?',
             (name,)
         ).fetchone()
         if row:
             old_xp, items_json, old_rounds, old_week_xp, unit_xp_json, \
-                old_rounds_en, old_rounds_es, unit_rounds_json, old_week_rounds = row
+                old_rounds_en, old_rounds_es, unit_rounds_json, old_week_rounds, old_coins = row
             old_items   = json.loads(items_json or '[]')
             unit_xp     = json.loads(unit_xp_json or '{}')
             unit_rounds = json.loads(unit_rounds_json or '{}')
         else:
             old_xp, old_items, old_rounds, old_week_xp, unit_xp = 0, [], 0, 0, {}
-            old_rounds_en, old_rounds_es, unit_rounds, old_week_rounds = 0, 0, {}, 0
+            old_rounds_en, old_rounds_es, unit_rounds, old_week_rounds, old_coins = 0, 0, {}, 0, 0
 
         old_level      = calc_level(old_xp)
         total_xp       = old_xp + xp_earned
@@ -990,6 +1165,7 @@ def give_reward(name):
         new_rounds     = old_rounds + 1
         new_week_xp    = old_week_xp + xp_earned
         new_week_rounds = old_week_rounds + 1
+        new_coins       = old_coins + coins_earned
         new_rounds_en  = old_rounds_en + (1 if lang == 'en' else 0)
         new_rounds_es  = old_rounds_es + (1 if lang == 'es' else 0)
 
@@ -999,17 +1175,18 @@ def give_reward(name):
 
         c.execute('''
             INSERT INTO characters (name, xp, level, items, rounds_played, week_xp, unit_xp,
-                                    rounds_en, rounds_es, unit_rounds, week_rounds, last_played)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
+                                    rounds_en, rounds_es, unit_rounds, week_rounds, coins, last_played)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
             ON CONFLICT(name) DO UPDATE SET
                 xp=excluded.xp, level=excluded.level, items=excluded.items,
                 rounds_played=excluded.rounds_played, week_xp=excluded.week_xp,
                 unit_xp=excluded.unit_xp, rounds_en=excluded.rounds_en,
                 rounds_es=excluded.rounds_es, unit_rounds=excluded.unit_rounds,
-                week_rounds=excluded.week_rounds, last_played=CURRENT_TIMESTAMP
+                week_rounds=excluded.week_rounds, coins=excluded.coins,
+                last_played=CURRENT_TIMESTAMP
         ''', (name, total_xp, new_level, json.dumps(all_items), new_rounds,
               new_week_xp, json.dumps(unit_xp), new_rounds_en, new_rounds_es,
-              json.dumps(unit_rounds), new_week_rounds))
+              json.dumps(unit_rounds), new_week_rounds, new_coins))
 
         # Log events for the display board
         if old_rounds == 0:
@@ -1023,7 +1200,8 @@ def give_reward(name):
         c.execute('DELETE FROM events WHERE id NOT IN (SELECT id FROM events ORDER BY ts DESC LIMIT 300)')
 
     return jsonify({'xp': total_xp, 'level': new_level, 'items': all_items,
-                    'unit_xp': unit_xp, 'unit_rounds': unit_rounds})
+                    'unit_xp': unit_xp, 'unit_rounds': unit_rounds,
+                    'coins': new_coins, 'coins_earned': coins_earned})
 
 @app.route('/api/guild')
 def api_guild():

@@ -98,6 +98,12 @@
 </div>
 
 <!-- ══ 3: TOPIC SELECT ═══════════════════════════════════════ -->
+<div class="screen" id="shopScreen">
+  <div class="screen-title" data-i18n="shop_title">Skin Shop</div>
+  <p class="screen-sub" id="shopSub"></p>
+  <div id="shopBody"></div>
+</div>
+
 <div class="screen" id="topicScreen">
   <div class="screen-title" data-i18n="topic_title">Choose Your Quest</div>
   <p class="screen-sub" id="topicSub">What will you master today?</p>
@@ -269,6 +275,9 @@
   </button>
   <button class="bnav-tab" id="bnav-bag"   onclick="navTo('bag')">
     <span class="bnav-icon">🎒</span><span>Bag</span>
+  </button>
+  <button class="bnav-tab" id="bnav-shop"  onclick="navTo('shop')">
+    <span class="bnav-icon">🛍️</span><span>Shop</span>
   </button>
   <button class="bnav-tab" id="bnav-style" onclick="navTo('style')">
     <span class="bnav-icon">🎨</span><span>Style</span>
@@ -467,6 +476,14 @@ function applyVocabBridge(text){
 // truth, and the same numbers the server enforces on /equip. The visual data
 // (palettes, emoji, icons) stays here; only the XP gates are injected.
 const COSMETIC_XP = {{ cosmetic_xp|tojson }};
+// The skins catalog from app.py — ids, names, rarity and price. Themes keep
+// their palettes below; everything else about a skin lives server-side so a new
+// one can be added in a single line there.
+const SKINS      = {{ skins|tojson }};
+const FREE_SKINS = {{ free_skins|tojson }};
+const SKIN_BY_TYPE = SKINS.reduce((m,k)=>{ (m[k.type]=m[k.type]||{})[k.id]=k; return m; },{});
+const RARITY_COLOR = {common:'#94a3b8',uncommon:'#4ade80',rare:'#60a5fa',legendary:'#fbbf24'};
+function ownsSkin(id){ return (character.owned||[]).includes(id); }
 
 const THEMES = {
   arcane:{ name:'Arcane', name_es:'Arcano',  emoji:'🔮',
@@ -546,7 +563,7 @@ const ITEM_POWERS = {
 // ═══════════════════════════════════════════
 // STATE
 // ═══════════════════════════════════════════
-let character     = {name:'',xp:0,level:1,items:[],rounds_played:0,cosmetics:{}};
+let character     = {name:'',xp:0,level:1,items:[],rounds_played:0,cosmetics:{},coins:0,owned:[]};
 let enabledUnits  = [];   // unit IDs available in this session
 let practiceWeak = [];    // sub-topic ids this student keeps getting wrong
 let myDifficulty = 2;     // 0=easy only, 1=up to medium, 2=full ramp (student's own choice)
@@ -566,7 +583,7 @@ function showScreen(id){
 
 function updateBottomNav(screenId){
   const TAB_MAP = {
-    topicScreen:'play', characterScreen:'home', playerScreen:'me',
+    topicScreen:'play', characterScreen:'home', playerScreen:'me', shopScreen:'shop',
     guildScreen:'guild', inventoryScreen:'bag', wardrobeScreen:'style',
   };
   const isGame  = screenId === 'gameScreen';
@@ -588,6 +605,7 @@ function navTo(dest){
   else if(dest==='me')   showPlayerScreen();
   else if(dest==='guild') showGuild();
   else if(dest==='bag')  { showScreen('inventoryScreen'); renderInventory(); }
+  else if(dest==='shop')  showShop();
   else if(dest==='style') showWardrobe();
 }
 
@@ -727,13 +745,15 @@ async function fetchSettings(){
 }
 async function loadCharacter(name){
   try{ const r=await fetch(`/api/character/${encodeURIComponent(name)}`); return await r.json(); }
-  catch{ return {name,xp:0,level:1,items:[],rounds_played:0,new:true,unit_xp:{},week_xp:0,difficulty:2}; }
+  catch{ return {name,xp:0,level:1,items:[],rounds_played:0,new:true,unit_xp:{},week_xp:0,difficulty:2,coins:0,owned:[]}; }
 }
 async function saveReward(xp,items,unit){
+  const facedDifficulty = Math.min(session.facedDiff, myDifficulty);
   try{
     const r=await fetch(`/api/character/${encodeURIComponent(character.name)}/reward`,{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({xp,items,unit,lang})
+      body:JSON.stringify({xp,items,unit,lang,
+                           faced_difficulty:facedDifficulty, correct:session.correct})
     }); return await r.json();
   } catch{ return null; }
 }
@@ -762,7 +782,7 @@ function getAvatarEmoji(cosmetics, xp){
 // ═══════════════════════════════════════════
 function notYou(){
   localStorage.removeItem('mq_name');
-  character={name:'',xp:0,level:1,items:[],rounds_played:0,cosmetics:{}};
+  character={name:'',xp:0,level:1,items:[],rounds_played:0,cosmetics:{},coins:0,owned:[]};
   applyCosmetics({});
   document.getElementById('playerName').value='';
   document.getElementById('notYouBtn').style.display='none';
@@ -835,6 +855,69 @@ function renderCharacterScreen(isNew){
 // ═══════════════════════════════════════════
 // TOPIC SCREEN — dynamic from settings
 // ═══════════════════════════════════════════
+async function showShop(){
+  showScreen('shopScreen');
+  await renderShop();
+}
+
+async function renderShop(){
+  const body = document.getElementById('shopBody');
+  body.innerHTML = `<div class="guild-empty">${t('guild_loading')}</div>`;
+  let data;
+  try{
+    const r = await fetch(`/api/character/${encodeURIComponent(character.name)}/shop`);
+    data = await r.json();
+  }catch{ body.innerHTML = `<div class="guild-empty">${t('shop_offline')}</div>`; return; }
+  character.coins = data.coins;
+  character.owned = data.skins.filter(k=>k.owned).map(k=>k.id);
+  document.getElementById('shopSub').innerHTML = t('shop_sub',{coins:data.coins});
+
+  const card = k => `
+    <div class="shop-card ${k.owned?'owned':''} ${k.featured?'featured':''}"
+         style="--rc:${RARITY_COLOR[k.rarity]}" data-type="${k.type}" data-id="${k.id}">
+      ${k.featured && !k.owned ? `<div class="shop-flag">${t('shop_featured_tag')}</div>` : ''}
+      <div class="shop-emoji">${k.emoji || '🧑'}</div>
+      <div class="shop-name">${lang==='es'?(k.name_es||k.name):k.name}</div>
+      <div class="shop-rarity">${t('rarity_'+k.rarity)}</div>
+      <div class="shop-price">${k.owned ? '✓ '+t('wc_owned') : k.price+' 🪙'}</div>
+    </div>`;
+
+  const featured = data.skins.filter(k=>k.featured);
+  const groups = ['avatar','theme','frame'].map(typ=>{
+    const list = data.skins.filter(k=>k.type===typ && !k.featured);
+    return `<div class="shop-group-hdr">${t('shop_'+typ)}</div>
+            <div class="shop-grid">${list.map(card).join('')}</div>`;
+  }).join('');
+
+  body.innerHTML = `
+    <div class="shop-group-hdr shop-hot">${t('shop_featured')}</div>
+    <div class="shop-grid">${featured.map(card).join('')}</div>
+    ${groups}`;
+
+  body.querySelectorAll('.shop-card:not(.owned)').forEach(el=>{
+    el.onclick = () => buySkin(el.dataset.type, el.dataset.id);
+  });
+}
+
+async function buySkin(type, id){
+  try{
+    const r = await fetch(`/api/character/${encodeURIComponent(character.name)}/buy`,{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({type, id})
+    });
+    const d = await r.json();
+    if(d.ok){
+      character.coins = d.coins;
+      character.owned = d.owned;
+      showToast(t('shop_bought',{name:(lang==='es'?SKIN_BY_TYPE[type][id].name_es:SKIN_BY_TYPE[type][id].name)}));
+      await equipItem(type, id);      // wear it straight away — that is the point
+      await renderShop();
+    } else if(r.status===402){
+      showToast(t('shop_short',{n:d.price-d.coins}));
+    }
+  }catch{ showToast(t('shop_offline')); }
+}
+
 // The student picks how hard their own questions are. Harder levels pay more
 // XP and judge accuracy against what was attempted, so climbing is the better
 // play rather than a penalty — see DIFF_XP_MULT in app.py.
@@ -1312,7 +1395,8 @@ async function finishRound(){
   powerup = {};  // clear effects after round
   session.prevLevel=getLevelInfo(character.xp).level;
   const saved=await saveReward(session.xpEarned,session.newItems,session.topic);
-  if(saved){ character.xp=saved.xp; character.level=saved.level; character.items=saved.items; character.rounds_played++; if(saved.unit_xp) character.unit_xp=saved.unit_xp; if(saved.unit_rounds) character.unit_rounds=saved.unit_rounds; }
+  if(saved){ character.xp=saved.xp; character.level=saved.level; character.items=saved.items;
+    if(saved.coins!==undefined){ character.coins=saved.coins; session.coinsEarned=saved.coins_earned; } character.rounds_played++; if(saved.unit_xp) character.unit_xp=saved.unit_xp; if(saved.unit_rounds) character.unit_rounds=saved.unit_rounds; }
   else { character.xp+=session.xpEarned; character.items=[...character.items,...session.newItems]; character.rounds_played++; character.level=getLevelInfo(character.xp).level; }
   renderRewardScreen(session.prevLevel);
   showScreen('rewardScreen');
@@ -1634,6 +1718,14 @@ function showShieldFlash(msg){
   el.textContent=msg; document.body.appendChild(el); setTimeout(()=>el.remove(),2200);
 }
 
+function showToast(msg){
+  const el=document.createElement('div');
+  el.className='equip-toast';
+  el.textContent=msg;
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),2400);
+}
+
 function showEquipToast(key){
   const item=ITEMS[key]; if(!item) return;
   const el=document.createElement('div');
@@ -1787,14 +1879,14 @@ function renderWardrobeContent(){
 function _wcBadge(isEquipped, unlocked, xp){
   if(isEquipped) return `<div class="wc-badge on">${t('wc_equipped')}</div>`;
   if(unlocked)   return `<div class="wc-badge avail">${t('wc_equip')}</div>`;
-  return `<div class="wc-badge locked">${t('wc_locked',{xp:xp.toLocaleString()})}</div>`;
+  return `<div class="wc-badge locked">${t('wc_in_shop')}</div>`;
 }
 
 function renderWardrobeThemes(el){
   const equipped = character.cosmetics?.theme || 'arcane';
   const cards = Object.entries(THEMES).map(([id,th]) => {
-    const reqXp     = COSMETIC_XP.theme[id];
-    const unlocked  = character.xp >= reqXp;
+    const skin      = SKIN_BY_TYPE.theme[id] || {price:0,rarity:'common'};
+    const unlocked  = ownsSkin(id);
     const isEquipped = equipped === id;
     const cls = `wardrobe-card ${unlocked?'unlocked':''} ${isEquipped?'equipped':''} ${!unlocked?'locked':''}`;
     const fn  = unlocked && !isEquipped ? `equipItem('theme','${id}')` : '';
@@ -1802,8 +1894,8 @@ function renderWardrobeThemes(el){
     return `<div class="${cls}" onclick="${fn}">
       <div class="wc-preview" style="background:${th.vars['--card']};border:2px solid ${th.vars['--accent']}">${th.emoji}</div>
       <div class="wc-name">${thName}</div>
-      <div class="wc-xp">${reqXp ? reqXp.toLocaleString()+' XP' : t('wc_starter')}</div>
-      ${_wcBadge(isEquipped, unlocked, reqXp)}
+      <div class="wc-xp" style="color:${RARITY_COLOR[skin.rarity]}">${unlocked ? t('wc_owned') : skin.price+' 🪙'}</div>
+      ${_wcBadge(isEquipped, unlocked, skin.price)}
     </div>`;
   }).join('');
   el.innerHTML = `<div class="wardrobe-grid">${cards}</div>`;
@@ -1813,8 +1905,8 @@ function renderWardrobeAvatars(el){
   const equipped   = character.cosmetics?.avatar || 'auto';
   const levelEmoji = getLevelInfo(character.xp).emoji;
   const cards = AVATARS.map(a => {
-    const reqXp     = COSMETIC_XP.avatar[a.id];
-    const unlocked  = character.xp >= reqXp;
+    const skin      = SKIN_BY_TYPE.avatar[a.id] || {price:0,rarity:'common'};
+    const unlocked  = ownsSkin(a.id);
     const isEquipped = equipped === a.id;
     const cls = `wardrobe-card ${unlocked?'unlocked':''} ${isEquipped?'equipped':''} ${!unlocked?'locked':''}`;
     const fn  = unlocked && !isEquipped ? `equipItem('avatar','${a.id}')` : '';
@@ -1822,8 +1914,8 @@ function renderWardrobeAvatars(el){
     return `<div class="${cls}" onclick="${fn}">
       <div class="wc-emoji">${a.emoji || levelEmoji}</div>
       <div class="wc-name">${aName}</div>
-      <div class="wc-xp">${reqXp ? reqXp.toLocaleString()+' XP' : t('wc_free')}</div>
-      ${_wcBadge(isEquipped, unlocked, reqXp)}
+      <div class="wc-xp" style="color:${RARITY_COLOR[skin.rarity]}">${unlocked ? t('wc_owned') : skin.price+' 🪙'}</div>
+      ${_wcBadge(isEquipped, unlocked, skin.price)}
     </div>`;
   }).join('');
   el.innerHTML = `<div class="wardrobe-grid">${cards}</div>`;
@@ -1832,8 +1924,8 @@ function renderWardrobeAvatars(el){
 function renderWardrobeFrames(el){
   const equipped = character.cosmetics?.frame || 'none';
   const cards = FRAMES.map(f => {
-    const reqXp     = COSMETIC_XP.frame[f.id];
-    const unlocked  = character.xp >= reqXp;
+    const skin      = SKIN_BY_TYPE.frame[f.id] || {price:0,rarity:'common'};
+    const unlocked  = ownsSkin(f.id);
     const isEquipped = equipped === f.id;
     const cls   = `wardrobe-card ${unlocked?'unlocked':''} ${isEquipped?'equipped':''} ${!unlocked?'locked':''}`;
     const fn    = unlocked && !isEquipped ? `equipItem('frame','${f.id}')` : '';
@@ -1843,8 +1935,8 @@ function renderWardrobeFrames(el){
     return `<div class="${cls}" onclick="${fn}">
       <div class="wc-preview ${fCls}" style="${style};border-radius:10px">${f.icon}</div>
       <div class="wc-name">${fName}</div>
-      <div class="wc-xp">${reqXp ? reqXp.toLocaleString()+' XP' : t('wc_free')}</div>
-      ${_wcBadge(isEquipped, unlocked, reqXp)}
+      <div class="wc-xp" style="color:${RARITY_COLOR[skin.rarity]}">${unlocked ? t('wc_owned') : skin.price+' 🪙'}</div>
+      ${_wcBadge(isEquipped, unlocked, skin.price)}
     </div>`;
   }).join('');
   el.innerHTML = `<div class="wardrobe-grid">${cards}</div>`;
