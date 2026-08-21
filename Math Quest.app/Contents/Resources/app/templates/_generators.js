@@ -826,17 +826,48 @@ function u2bEasy(){
     es:`¿Cuál razón es equivalente a ${a}:${b}?`,
     answer:`${a*m}:${b*m}`,choices:shuf([`${a*m}:${b*m}`,`${a+m}:${b+m}`,`${a*m+1}:${b*m}`,`${a}:${b*m}`])};
 }
+
 function u2bMedium(){
-  const a=rand(2,6),b=rand(2,6),m=rand(3,7);
-  return mkB(`In a ratio table: ${a} → ${b}, so ${a*m} → ___`,
-             `En una tabla de razones: ${a} → ${b}, entonces ${a*m} → ___`,
-             String(b*m),nearWrongs(b*m,3,3));
+  return pick([
+    ()=>{ const a=rand(2,6),b=rand(2,6),m=rand(3,7);
+      return mkB(`In a ratio table: ${a} → ${b}, so ${a*m} → ___`,
+                 `En una tabla de razones: ${a} → ${b}, entonces ${a*m} → ___`,
+                 String(b*m),nearWrongs(b*m,3,3)); },
+    ()=>{ const a=rand(2,6),b=rand(2,6),m=rand(3,7);
+      return mkB(`In a ratio table: ${a} → ${b}, so ___ → ${b*m}`,
+                 `En una tabla de razones: ${a} → ${b}, entonces ___ → ${b*m}`,
+                 String(a*m),nearWrongs(a*m,3,3)); },
+    ()=>{ const a=rand(2,5),b=rand(2,5),m=rand(3,6);
+      return mkB(`In a ratio table: ${a*m} → ${b*m}, so ${a} → ___`,
+                 `En una tabla de razones: ${a*m} → ${b*m}, entonces ${a} → ___`,
+                 String(b),nearWrongs(b,3,2)); },
+    ()=>{ const a=rand(2,6),b=rand(2,6),m=rand(3,8);
+      return mkB(`A ratio table goes from ${a} to ${a*m}. What was every value multiplied by?`,
+                 `Una tabla de razones va de ${a} a ${a*m}. ¿Por cuánto se multiplicó cada valor?`,
+                 String(m),nearWrongs(m,3,2)); },
+  ])();
 }
+
 function u2bHard(){
-  const a=rand(2,5),b=rand(2,5),m=rand(4,8);
-  return {en:`Mia mixes ${a} cups of juice and ${b} cups of water. She wants to make a larger batch with ${a*m} cups of juice. How many cups of water should she use?`,
-    es:`Mia mezcla ${a} tazas de jugo y ${b} de agua. Quiere hacer una mezcla más grande con ${a*m} tazas de jugo. ¿Cuántas tazas de agua debe usar?`,
-    answer:`${b*m} cups`,choices:shuf([`${b*m} cups`,`${b*m+b} cups`,`${b+m} cups`,`${b*m-b} cups`])};
+  return pick([
+    ()=>{ const a=rand(2,5),b=rand(2,5),m=rand(4,8);
+      return {en:`Mia mixes ${a} cups of juice and ${b} cups of water. She wants a larger batch with ${a*m} cups of juice. How many cups of water should she use?`,
+        es:`Mia mezcla ${a} tazas de jugo y ${b} de agua. Quiere una mezcla más grande con ${a*m} tazas de jugo. ¿Cuántas tazas de agua debe usar?`,
+        answer:`${b*m} cups`,choices:shuf(uniq4([`${b*m} cups`,`${b*m+b} cups`,`${b+m} cups`,`${b*m-b} cups`]))}; },
+    ()=>{ const a=rand(2,5),b=rand(2,5),m=rand(3,7);
+      return {en:`A recipe uses ${a} cups of flour for every ${b} eggs. If a baker uses ${b*m} eggs, how much flour is needed?`,
+        es:`Una receta usa ${a} tazas de harina por cada ${b} huevos. Si un panadero usa ${b*m} huevos, ¿cuánta harina se necesita?`,
+        answer:`${a*m} cups`,choices:shuf(uniq4([`${a*m} cups`,`${a+m} cups`,`${a*m+a} cups`,`${b*m} cups`]))}; },
+    ()=>{ const a=rand(2,6),b=rand(2,6),m=rand(3,6);
+      return {en:`Paint is mixed ${a*m} parts blue to ${b*m} parts white. What is this ratio in its simplest form?`,
+        es:`La pintura se mezcla ${a*m} partes azul por ${b*m} partes blanco. ¿Cuál es esta razón en su forma más simple?`,
+        answer:`${a/gcd(a,b)}:${b/gcd(a,b)}`,
+        choices:shuf(uniq4([`${a/gcd(a,b)}:${b/gcd(a,b)}`,`${a*m}:${b*m}`,`${b/gcd(a,b)}:${a/gcd(a,b)}`,`${a}:${b*m}`]))}; },
+    ()=>{ const a=rand(2,5),b=rand(2,5),m=rand(4,8);
+      return {en:`A scaled-up mix uses ${a*m} cups of syrup and ${b*m} cups of soda. The original recipe used ${a} cups of syrup. How much soda did it use?`,
+        es:`Una mezcla ampliada usa ${a*m} tazas de jarabe y ${b*m} tazas de refresco. La receta original usaba ${a} tazas de jarabe. ¿Cuánto refresco usaba?`,
+        answer:`${b} cups`,choices:shuf(uniq4([`${b} cups`,`${b*m} cups`,`${b+1} cups`,`${a} cups`]))}; },
+  ])();
 }
 
 // ── u2c: Representing Equivalent Ratios ──────────────────────
@@ -848,18 +879,51 @@ function u2cEasy(){
              `Tabla de razones: ${table.map((r,i)=>i===miss?`${r.x}:?`:`${r.x}:${r.y}`).join(' | ')}. ¿Cuál es el valor que falta?`,
              String(table[miss].y),nearWrongs(table[miss].y,3,2));
 }
+
 function u2cMedium(){
-  const rate=rand(2,8),n1=rand(1,4),n2=n1+rand(1,3);
-  return {en:`A double number line shows: 0—${n1}—${n2}— on top and 0—${n1*rate}—?— on bottom. What is the missing value?`,
-    es:`Una recta numérica doble muestra: 0—${n1}—${n2}— arriba y 0—${n1*rate}—?— abajo. ¿Cuál es el valor que falta?`,
-    answer:String(n2*rate),choices:shuf([String(n2*rate),String(n2*rate+rate),String(n2*rate-rate),String(n1*rate+n2)])};
+  return pick([
+    ()=>{ const rate=rand(2,8),n1=rand(1,4),n2=n1+rand(1,3);
+      return {en:`A double number line shows: 0—${n1}—${n2}— on top and 0—${n1*rate}—?— on bottom. What is the missing value?`,
+        es:`Una recta numérica doble muestra: 0—${n1}—${n2}— arriba y 0—${n1*rate}—?— abajo. ¿Cuál es el valor que falta?`,
+        answer:String(n2*rate),choices:shuf(uniq4([String(n2*rate),String(n2*rate+rate),String(n2*rate-rate),String(n1*rate+n2)]))}; },
+    ()=>{ const per=rand(2,7),boxes=rand(3,8),total=per*boxes;
+      return {en:`A tape diagram shows ${boxes} equal boxes making a total of ${total}. What does one box represent?`,
+        es:`Un diagrama de barras muestra ${boxes} cajas iguales que suman ${total}. ¿Qué representa una caja?`,
+        answer:String(per),choices:shuf(uniq4([String(per),String(total),String(per+1),String(boxes)]))}; },
+    ()=>{ const a=rand(2,5),b=rand(2,6),m=rand(2,5);
+      return mkB(`A graph of a ratio passes through (${a}, ${b}). Which other point is on the same line?`,
+                 `Una gráfica de una razón pasa por (${a}, ${b}). ¿Qué otro punto está en la misma recta?`,
+                 `(${a*m}, ${b*m})`,[`(${a+m}, ${b+m})`,`(${b*m}, ${a*m})`,`(${a*m}, ${b})`]); },
+    ()=>{ const a=rand(2,5),b=rand(2,5),m1=rand(2,4),m2=m1+rand(1,3);
+      return mkB(`Ratio table: ${a}:${b} | ${a*m1}:? | ${a*m2}:${b*m2}. What is the missing value?`,
+                 `Tabla de razones: ${a}:${b} | ${a*m1}:? | ${a*m2}:${b*m2}. ¿Cuál es el valor que falta?`,
+                 String(b*m1),nearWrongs(b*m1,3,3)); },
+  ])();
 }
+
 function u2cHard(){
-  const a=rand(2,5),b=rand(2,5),m=rand(3,6);
-  const partial=[1,m,m+2].map(k=>({x:a*k,y:b*k}));
-  return mkB(`Ratio table: ${partial[0].x}:${partial[0].y} | ${partial[1].x}:? | ${partial[2].x}:${partial[2].y}. Find the missing value.`,
-             `Tabla de razones: ${partial[0].x}:${partial[0].y} | ${partial[1].x}:? | ${partial[2].x}:${partial[2].y}. Halla el valor que falta.`,
-             String(partial[1].y),nearWrongs(partial[1].y,3,3));
+  return pick([
+    ()=>{ const a=rand(2,5),b=rand(2,5),m=rand(3,6);
+      const partial=[1,m,m+2].map(k=>({x:a*k,y:b*k}));
+      return mkB(`Ratio table: ${partial[0].x}:${partial[0].y} | ${partial[1].x}:? | ${partial[2].x}:${partial[2].y}. Find the missing value.`,
+                 `Tabla de razones: ${partial[0].x}:${partial[0].y} | ${partial[1].x}:? | ${partial[2].x}:${partial[2].y}. Halla el valor que falta.`,
+                 String(partial[1].y),nearWrongs(partial[1].y,3,3)); },
+    ()=>{ const a=rand(2,5),b=rand(2,5),m=rand(3,6);
+      return mkB(`Ratio table: ${a}:${b} | ?:${b*m} | ${a*(m+2)}:${b*(m+2)}. Find the missing value.`,
+                 `Tabla de razones: ${a}:${b} | ?:${b*m} | ${a*(m+2)}:${b*(m+2)}. Halla el valor que falta.`,
+                 String(a*m),nearWrongs(a*m,3,3)); },
+    ()=>{ const a=rand(2,6),b=rand(2,6),m=rand(3,7),bad=b*m+rand(1,3);
+      const [choices,choices_es]=shufParallel(
+        ['Yes — they are equivalent','No — they are not equivalent','Only if doubled','Cannot tell'],
+        ['Sí — son equivalentes','No — no son equivalentes','Solo si se duplican','No se puede saber']);
+      return {en:`Is ${a}:${b} equivalent to ${a*m}:${bad}?`,
+        es:`¿Es ${a}:${b} equivalente a ${a*m}:${bad}?`,
+        answer:'No — they are not equivalent',choices,choices_es}; },
+    ()=>{ const a=rand(2,5),b=rand(2,5),m=rand(4,9);
+      return mkB(`A ratio table has ${a}:${b} in the first row and ${b*m} in the second column of another row. What is the first value of that row?`,
+                 `Una tabla de razones tiene ${a}:${b} en la primera fila y ${b*m} en la segunda columna de otra fila. ¿Cuál es el primer valor de esa fila?`,
+                 String(a*m),nearWrongs(a*m,3,3)); },
+  ])();
 }
 
 // ── u2d: Solving Ratio & Rate Problems ───────────────────────
