@@ -439,28 +439,85 @@ function u1aEasy(){
     `Un rectángulo tiene ${w} unidades de ancho y ${h} de alto. ¿Cuántas unidades cuadradas lo cubren?`,
     `${w*h} sq units`,nearWrongs(w*h,3,4).map(v=>`${v} sq units`));
 }
+
 function u1aMedium(){
-  const w1=rand(4,8),h1=rand(2,5),w2=rand(2,4),h2=rand(2,4),area=w1*h1+w2*h2;
-  return mkB(
-    `An L-shaped figure is made of a ${w1}×${h1} rectangle and a ${w2}×${h2} rectangle joined together. What is the total area?`,
-    `Una figura en forma de L está formada por un rectángulo de ${w1}×${h1} y uno de ${w2}×${h2} unidos. ¿Cuál es el área total?`,
-    `${area} sq units`,nearWrongs(area,3,5).map(v=>`${v} sq units`));
+  return pick([
+    ()=>{ const w1=rand(4,8),h1=rand(2,5),w2=rand(2,4),h2=rand(2,4),area=w1*h1+w2*h2;
+      return mkB(
+        `An L-shaped figure is made of a ${w1}×${h1} rectangle and a ${w2}×${h2} rectangle joined together. What is the total area?`,
+        `Una figura en forma de L está formada por un rectángulo de ${w1}×${h1} y uno de ${w2}×${h2} unidos. ¿Cuál es el área total?`,
+        `${area} sq units`,nearWrongs(area,3,5).map(v=>`${v} sq units`)); },
+    ()=>{ const W=rand(6,10),H=rand(5,9),w=rand(2,4),h=rand(2,4),area=W*H-w*h;
+      return mkB(
+        `A ${W}×${H} rectangle has a ${w}×${h} rectangular hole cut out of the middle. What area is left?`,
+        `Un rectángulo de ${W}×${H} tiene un agujero rectangular de ${w}×${h} recortado en el medio. ¿Qué área queda?`,
+        `${area} sq units`,[`${W*H} sq units`,`${W*H+w*h} sq units`,`${area-w} sq units`]); },
+    ()=>{ const a=rand(2,5),b=rand(2,5),c=rand(2,5),h=rand(2,4),area=(a+b+c)*h;
+      return mkB(
+        `A figure is split into three rectangles, each ${h} units tall, with widths ${a}, ${b} and ${c}. What is the total area?`,
+        `Una figura se divide en tres rectángulos, cada uno de ${h} unidades de alto, con anchos ${a}, ${b} y ${c}.  ¿Cuál es el área total?`,
+        `${area} sq units`,[`${a+b+c+h} sq units`,`${(a+b+c)*h+h} sq units`,`${a*b*c} sq units`]); },
+    ()=>{ const full=rand(6,14),half=rand(2,8)*2,area=full+half/2;
+      return mkB(
+        `On grid paper a shape covers ${full} whole squares and ${half} half-squares. What is its area?`,
+        `En papel cuadriculado una figura cubre ${full} cuadrados completos y ${half} medios cuadrados. ¿Cuál es su área?`,
+        `${area} sq units`,[`${full+half} sq units`,`${full} sq units`,`${area+1} sq units`]); },
+  ])();
 }
+
 function u1aHard(){
-  const W=rand(6,12),H=rand(4,8),tb=rand(2,4),th=rand(2,4),area=W*H-Math.floor(tb*th/2);
-  return mkB(
-    `A ${W}×${H} rectangle has a triangle (base ${tb}, height ${th}) cut from one corner. What is the remaining area?`,
-    `Un rectángulo de ${W}×${H} tiene un triángulo (base ${tb}, altura ${th}) recortado de una esquina. ¿Cuál es el área restante?`,
-    `${area} sq units`,[`${W*H} sq units`,`${W*H-tb*th} sq units`,`${area+tb} sq units`]);
+  return pick([
+    ()=>{ const W=rand(6,12),H=rand(4,8),tb=rand(2,4),th=rand(2,4),area=W*H-Math.floor(tb*th/2);
+      return mkB(
+        `A ${W}×${H} rectangle has a triangle (base ${tb}, height ${th}) cut from one corner. What is the remaining area?`,
+        `Un rectángulo de ${W}×${H} tiene un triángulo (base ${tb}, altura ${th}) recortado de una esquina. ¿Cuál es el área restante?`,
+        `${area} sq units`,[`${W*H} sq units`,`${W*H-tb*th} sq units`,`${area+tb} sq units`]); },
+    ()=>{ const W=rand(8,14),H=rand(6,10),b=rand(2,4),area=W*H-2*(b*b);
+      return mkB(
+        `A ${W}×${H} rectangle has a ${b}×${b} square removed from two opposite corners. What area remains?`,
+        `Un rectángulo de ${W}×${H} tiene un cuadrado de ${b}×${b} quitado de dos esquinas opuestas. ¿Qué área queda?`,
+        `${area} sq units`,[`${W*H-b*b} sq units`,`${W*H} sq units`,`${area-b} sq units`]); },
+    ()=>{ const w=rand(4,9),h=rand(3,7),tb=w,th=rand(2,6),area=w*h+tb*th/2;
+      if(!Number.isInteger(area)) return u1aMedium();
+      return mkB(
+        `A house shape is a ${w}×${h} rectangle with a triangular roof on top (base ${tb}, height ${th}). What is the total area?`,
+        `Una figura de casa es un rectángulo de ${w}×${h} con un techo triangular encima (base ${tb}, altura ${th}). ¿Cuál es el área total?`,
+        `${area} sq units`,[`${w*h+tb*th} sq units`,`${w*h} sq units`,`${area+th} sq units`]); },
+    ()=>{ const inner=rand(4,8),border=rand(1,3),outer=inner+2*border,area=outer*outer-inner*inner;
+      return mkB(
+        `A square garden ${inner} m on each side is surrounded by a path ${border} m wide. What is the area of the path alone?`,
+        `Un jardín cuadrado de ${inner} m por lado está rodeado por un camino de ${border} m de ancho. ¿Cuál es el área solo del camino?`,
+        `${area} m²`,[`${outer*outer} m²`,`${inner*inner} m²`,`${area+border} m²`]); },
+  ])();
 }
 
 // ── u1b: Parallelograms ──────────────────────────────────────
+
 function u1bEasy(){
-  const b=rand(4,14),h=rand(3,10);
-  return mkB(
-    `A parallelogram has base ${b} cm and height ${h} cm. What is its area?`,
-    `Un paralelogramo tiene base ${b} cm y altura ${h} cm. ¿Cuál es su área?`,
-    `${b*h} cm²`,[`${b*h/2} cm²`,`${2*(b+h)} cm²`,`${b*h+b} cm²`]);
+  return pick([
+    ()=>{ const b=rand(4,14),h=rand(3,10);
+      return mkB(
+        `A parallelogram has base ${b} cm and height ${h} cm. What is its area?`,
+        `Un paralelogramo tiene base ${b} cm y altura ${h} cm. ¿Cuál es su área?`,
+        `${b*h} cm²`,[`${b*h/2} cm²`,`${2*(b+h)} cm²`,`${b*h+b} cm²`]); },
+    ()=>{ const b=rand(3,9),h=rand(3,9),slant=h+rand(1,3);
+      return mkB(
+        `A parallelogram has base ${b} cm, height ${h} cm, and a slanted side of ${slant} cm. What is its area?`,
+        `Un paralelogramo tiene base ${b} cm, altura ${h} cm, y un lado inclinado de ${slant} cm. ¿Cuál es su área?`,
+        `${b*h} cm²`,[`${b*slant} cm²`,`${b*h/2} cm²`,`${2*(b+slant)} cm²`]); },
+    ()=>{ const b=rand(4,10),h=rand(3,8);
+      const [choices,choices_es]=shufParallel(
+        [`${b} × ${h}`,`${b} + ${h}`,`2 × (${b} + ${h})`,`½ × ${b} × ${h}`],
+        [`${b} × ${h}`,`${b} + ${h}`,`2 × (${b} + ${h})`,`½ × ${b} × ${h}`]);
+      return {en:`Which expression gives the area of a parallelogram with base ${b} and height ${h}?`,
+        es:`¿Qué expresión da el área de un paralelogramo con base ${b} y altura ${h}?`,
+        answer:`${b} × ${h}`,choices,choices_es}; },
+    ()=>{ const b=rand(3,8),h=rand(2,6);
+      return mkB(
+        `On grid paper a parallelogram has a base of ${b} squares and a height of ${h} squares. How many square units is its area?`,
+        `En papel cuadriculado un paralelogramo tiene una base de ${b} cuadrados y una altura de ${h} cuadrados. ¿Cuántas unidades cuadradas es su área?`,
+        `${b*h} sq units`,[`${b+h} sq units`,`${b*h/2} sq units`,`${2*b+2*h} sq units`]); },
+  ])();
 }
 function u1bMedium(){
   if(rand(0,1)===0){
@@ -476,12 +533,37 @@ function u1bMedium(){
     `Una ficha tiene forma de paralelogramo con base ${b} cm y altura ${h} cm. ¿Qué área cubre?`,
     `${b*h} cm²`,[`${2*(b+h)} cm²`,`${b*h/2} cm²`,`${b+h} cm²`]);
 }
+
 function u1bHard(){
-  const b=rand(5,15),h=rand(4,12),n=rand(3,8),total=b*h*n;
-  return mkB(
-    `A floor is paved with ${n} parallelogram-shaped tiles, each with base ${b} cm and height ${h} cm. What is the total area covered?`,
-    `Un piso está pavimentado con ${n} fichas en forma de paralelogramo, cada una con base ${b} cm y altura ${h} cm. ¿Cuál es el área total cubierta?`,
-    `${total} cm²`,nearWrongs(total,3,20).map(v=>`${v} cm²`));
+  return pick([
+    ()=>{ const b=rand(5,15),h=rand(4,12),n=rand(3,8),total=b*h*n;
+      return mkB(
+        `A floor is paved with ${n} parallelogram-shaped tiles, each with base ${b} cm and height ${h} cm. What is the total area covered?`,
+        `Un piso está pavimentado con ${n} fichas en forma de paralelogramo, cada una con base ${b} cm y altura ${h} cm. ¿Cuál es el área total cubierta?`,
+        `${total} cm²`,nearWrongs(total,3,20).map(v=>`${v} cm²`)); },
+    ()=>{ let b1=rand(6,12),h1=rand(3,8),b2=rand(4,10),h2=rand(3,8);
+      // Deliberately make the areas equal about a quarter of the time, so
+      // "They are equal" is a live answer rather than a permanent distractor.
+      if(rand(1,4)===1){ b2=h1; h2=b1; }
+      const a1=b1*h1,a2=b2*h2;
+      const bigger=a1>a2?'A':a1<a2?'B':'They are equal';
+      const [choices,choices_es]=shufParallel(
+        ['A','B','They are equal','Cannot tell'],
+        ['A','B','Son iguales','No se puede saber']);
+      return {en:`Parallelogram A has base ${b1} cm and height ${h1} cm. Parallelogram B has base ${b2} cm and height ${h2} cm. Which has the greater area?`,
+        es:`El paralelogramo A tiene base ${b1} cm y altura ${h1} cm. El paralelogramo B tiene base ${b2} cm y altura ${h2} cm. ¿Cuál tiene mayor área?`,
+        answer:bigger,choices,choices_es}; },
+    ()=>{ const h=rand(4,12),base=rand(6,15),area=base*h;
+      return mkB(
+        `A parallelogram has area ${area} cm² and height ${h} cm. What is its base?`,
+        `Un paralelogramo tiene área ${area} cm² y altura ${h} cm. ¿Cuál es su base?`,
+        `${base} cm`,nearWrongs(base,3,3).map(v=>`${v} cm`)); },
+    ()=>{ const b=rand(5,12),h=rand(4,9),cost=rand(2,6),total=b*h*cost;
+      return mkB(
+        `A parallelogram-shaped panel has base ${b} m and height ${h} m. At $${cost} per square metre, what does it cost to paint?`,
+        `Un panel en forma de paralelogramo tiene base ${b} m y altura ${h} m. A $${cost} por metro cuadrado, ¿cuánto cuesta pintarlo?`,
+        `$${total}`,[`$${b*h}`,`$${(b+h)*cost}`,`$${total+cost}`]); },
+  ])();
 }
 
 // ── u1c: Triangles ───────────────────────────────────────────
@@ -524,12 +606,32 @@ function u1cHard(){
 }
 
 // ── u1d: Polygons ────────────────────────────────────────────
+
 function u1dEasy(){
-  const a=rand(3,7),b=rand(3,7),c=rand(2,5),d=rand(2,5),area=a*b+c*d;
-  return mkB(
-    `A polygon is split into a ${a}×${b} rectangle and a ${c}×${d} rectangle. What is its total area?`,
-    `Un polígono se divide en un rectángulo de ${a}×${b} y uno de ${c}×${d}. ¿Cuál es su área total?`,
-    `${area} cm²`,nearWrongs(area,3,5).map(v=>`${v} cm²`));
+  return pick([
+    ()=>{ const a=rand(3,7),b=rand(3,7),c=rand(2,5),d=rand(2,5),area=a*b+c*d;
+      return mkB(
+        `A polygon is split into a ${a}×${b} rectangle and a ${c}×${d} rectangle. What is its total area?`,
+        `Un polígono se divide en un rectángulo de ${a}×${b} y uno de ${c}×${d}. ¿Cuál es su área total?`,
+        `${area} cm²`,nearWrongs(area,3,5).map(v=>`${v} cm²`)); },
+    ()=>{ const a=rand(2,5),b=rand(2,5),c=rand(2,5),d=rand(2,5),e=rand(2,4),f=rand(2,4);
+      const area=a*b+c*d+e*f;
+      return mkB(
+        `A polygon splits into three rectangles: ${a}×${b}, ${c}×${d} and ${e}×${f}. What is its total area?`,
+        `Un polígono se divide en tres rectángulos: ${a}×${b}, ${c}×${d} y ${e}×${f}. ¿Cuál es su área total?`,
+        `${area} cm²`,nearWrongs(area,3,6).map(v=>`${v} cm²`)); },
+    ()=>{ const b=rand(4,10),h=rand(3,8),area=b*h/2;
+      if(!Number.isInteger(area)) return u1dEasy();
+      return mkB(
+        `A polygon is split into two identical triangles, each with base ${b} cm and height ${h} cm. What is the total area?`,
+        `Un polígono se divide en dos triángulos idénticos, cada uno con base ${b} cm y altura ${h} cm. ¿Cuál es el área total?`,
+        `${b*h} cm²`,[`${area} cm²`,`${b*h*2} cm²`,`${b+h} cm²`]); },
+    ()=>{ const W=rand(6,10),H=rand(4,8),w=rand(2,4),h=rand(2,3),area=W*H-w*h;
+      return mkB(
+        `An L-shaped polygon is a ${W}×${H} rectangle with a ${w}×${h} corner removed. What is its area?`,
+        `Un polígono en forma de L es un rectángulo de ${W}×${H} con una esquina de ${w}×${h} quitada. ¿Cuál es su área?`,
+        `${area} cm²`,[`${W*H} cm²`,`${W*H+w*h} cm²`,`${area+h} cm²`]); },
+  ])();
 }
 function u1dMedium(){
   const b1=rand(4,10),b2=rand(2,b1-1),h=rand(3,8),area=(b1+b2)*h/2;
@@ -549,19 +651,57 @@ function u1dHard(){
 }
 
 // ── u1e: Surface Area ────────────────────────────────────────
+
 function u1eEasy(){
-  const s=rand(2,8),sa=6*s*s;
-  return mkB(
-    `What is the surface area of a cube with side length ${s} cm?`,
-    `¿Cuál es el área de superficie de un cubo con lado de ${s} cm?`,
-    `${sa} cm²`,[`${s*s*s} cm³`,`${4*s*s} cm²`,`${sa+s} cm²`]);
+  return pick([
+    ()=>{ const s=rand(2,8),sa=6*s*s;
+      return mkB(
+        `What is the surface area of a cube with side length ${s} cm?`,
+        `¿Cuál es el área de superficie de un cubo con lado de ${s} cm?`,
+        `${sa} cm²`,[`${s*s*s} cm³`,`${4*s*s} cm²`,`${sa+s} cm²`]); },
+    ()=>{ const face=rand(2,9),area=face*face,sa=6*area;
+      return mkB(
+        `Each face of a cube has an area of ${area} cm². What is the total surface area?`,
+        `Cada cara de un cubo tiene un área de ${area} cm². ¿Cuál es el área de superficie total?`,
+        `${sa} cm²`,[`${area} cm²`,`${4*area} cm²`,`${sa+area} cm²`]); },
+    ()=>{ const s=rand(2,7),sa=6*s*s;
+      const [choices,choices_es]=shufParallel(
+        ['6 squares','4 squares','8 squares','12 squares'],
+        ['6 cuadrados','4 cuadrados','8 cuadrados','12 cuadrados']);
+      return {en:`A net for a cube with side ${s} cm is made of how many identical squares?`,
+        es:`Una red para un cubo con lado de ${s} cm está formada por cuántos cuadrados idénticos?`,
+        answer:'6 squares',choices,choices_es}; },
+    ()=>{ const l=rand(3,7),w=rand(2,5),h=rand(2,5),sa=2*(l*w+w*h+l*h);
+      return mkB(
+        `A rectangular prism is ${l} cm long, ${w} cm wide and ${h} cm tall. What is its surface area?`,
+        `Un prisma rectangular mide ${l} cm de largo, ${w} cm de ancho y ${h} cm de alto. ¿Cuál es su área de superficie?`,
+        `${sa} cm²`,[`${l*w*h} cm³`,`${sa/2} cm²`,`${sa+l} cm²`]); },
+  ])();
 }
+
 function u1eMedium(){
-  const l=rand(2,7),w=rand(2,6),h=rand(2,5),sa=2*(l*w+w*h+l*h);
-  return mkB(
-    `What is the surface area of a rectangular prism that is ${l}×${w}×${h} cm?`,
-    `¿Cuál es el área de superficie de un prisma rectangular de ${l}×${w}×${h} cm?`,
-    `${sa} cm²`,[`${l*w*h} cm³`,`${sa+l*2} cm²`,`${2*(l+w+h)} cm²`]);
+  return pick([
+    ()=>{ const l=rand(2,7),w=rand(2,6),h=rand(2,5),sa=2*(l*w+w*h+l*h);
+      return mkB(
+        `What is the surface area of a rectangular prism that is ${l}×${w}×${h} cm?`,
+        `¿Cuál es el área de superficie de un prisma rectangular de ${l}×${w}×${h} cm?`,
+        `${sa} cm²`,[`${l*w*h} cm³`,`${sa+l*2} cm²`,`${2*(l+w+h)} cm²`]); },
+    ()=>{ const a=rand(4,12),b=rand(4,12),c=rand(4,12),sa=2*(a+b+c);
+      return mkB(
+        `A box has faces of ${a} cm², ${b} cm² and ${c} cm² — and each of those has a matching face on the opposite side. What is its surface area?`,
+        `Una caja tiene caras de ${a} cm², ${b} cm² y ${c} cm² — y cada una tiene una cara igual en el lado opuesto. ¿Cuál es su área de superficie?`,
+        `${sa} cm²`,[`${a+b+c} cm²`,`${sa+a} cm²`,`${a*b*c} cm³`]); },
+    ()=>{ const s=rand(3,9),sa=6*s*s;
+      return mkB(
+        `A cube has a surface area of ${sa} cm². What is the length of one side?`,
+        `Un cubo tiene un área de superficie de ${sa} cm². ¿Cuál es la longitud de un lado?`,
+        `${s} cm`,nearWrongs(s,3,2).map(v=>`${v} cm`)); },
+    ()=>{ const l=rand(3,8),w=rand(2,6),h=rand(2,5),sa=2*(l*w+w*h+l*h),cost=rand(2,5);
+      return mkB(
+        `A ${l}×${w}×${h} cm box is wrapped in paper costing $${cost} per cm². What does the paper cost?`,
+        `Una caja de ${l}×${w}×${h} cm se envuelve en papel que cuesta $${cost} por cm². ¿Cuánto cuesta el papel?`,
+        `$${sa*cost}`,[`$${sa}`,`$${l*w*h*cost}`,`$${sa*cost+cost}`]); },
+  ])();
 }
 function u1eHard(){
   if(rand(0,1)===0){
@@ -607,12 +747,33 @@ function u1fMedium(){
     `Un cubo tiene volumen ${v} cm³. ¿Cuál es la longitud de su lado?`,
     `${s} cm`,nearWrongs(s,3,1).map(v=>`${v} cm`));
 }
+
 function u1fHard(){
-  const s=rand(2,6),sa=6*s*s,vol=s*s*s;
-  return mkB(
-    `A cube has side length ${s} cm. What is the difference between its surface area and its volume?`,
-    `Un cubo tiene lado de ${s} cm. ¿Cuál es la diferencia entre su área de superficie y su volumen?`,
-    `${sa-vol} cm`,nearWrongs(sa-vol,3,5).map(v=>`${v} cm`));
+  return pick([
+    ()=>{ const s=rand(2,6),sa=6*s*s,vol=s*s*s;
+      const [choices,choices_es]=shufParallel(
+        [`Surface area, ${sa}`,`Volume, ${vol}`,'They are equal','Cannot tell'],
+        [`Área de superficie, ${sa}`,`Volumen, ${vol}`,'Son iguales','No se puede saber']);
+      const ans = sa>vol ? `Surface area, ${sa}` : sa<vol ? `Volume, ${vol}` : 'They are equal';
+      return {en:`A cube has side ${s} cm. Comparing the numbers only, which is greater — its surface area in cm² or its volume in cm³?`,
+        es:`Un cubo tiene lado de ${s} cm. Comparando solo los números, ¿cuál es mayor — su área de superficie en cm² o su volumen en cm³?`,
+        answer:ans,choices,choices_es}; },
+    ()=>{ const s=rand(2,6),vol=s*s*s,sa=6*s*s;
+      return mkB(
+        `A cube has volume ${vol} cm³. What is its surface area?`,
+        `Un cubo tiene volumen ${vol} cm³. ¿Cuál es su área de superficie?`,
+        `${sa} cm²`,[`${vol} cm²`,`${sa/6} cm²`,`${sa+s} cm²`]); },
+    ()=>{ const s=rand(2,5),vol=s*s*s,vol2=(2*s)*(2*s)*(2*s);
+      return mkB(
+        `A cube with side ${s} cm has its side length doubled to ${2*s} cm. What is the new volume?`,
+        `Un cubo con lado de ${s} cm duplica su lado a ${2*s} cm. ¿Cuál es el nuevo volumen?`,
+        `${vol2} cm³`,[`${vol*2} cm³`,`${vol*4} cm³`,`${vol} cm³`]); },
+    ()=>{ const s=rand(2,6),n=rand(2,5),vol=s*s*s*n;
+      return mkB(
+        `${n} identical cubes each have side ${s} cm. What is their total volume?`,
+        `${n} cubos idénticos tienen cada uno lado de ${s} cm. ¿Cuál es su volumen total?`,
+        `${vol} cm³`,[`${s*s*s} cm³`,`${6*s*s*n} cm²`,`${vol+n} cm³`]); },
+  ])();
 }
 
 // ── u1z: Let's Put it to Work (u1 mix) ───────────────────────
@@ -1073,17 +1234,46 @@ function u5aMedium(){
       ? `Las décimas son ${hi2[2]} en ambos, así que compara las centésimas: ${hi2[3]} gana a ${lo2[3]}, así que ${hi2} es mayor.`
       : `Compara primero las décimas: ${hi2[2]} gana a ${lo2[2]}, así que ${hi2} es mayor — no hace falta mirar más.`);
 }
+
 function u5aHard(){
-  const nums=[(rand(1,9)/10),(rand(10,99)/100),(rand(100,999)/1000),(rand(1,9)/10+rand(1,4))].map(n=>+n.toFixed(3));
-  const sorted=[...nums].sort((a,b)=>a-b).join(', ');
-  const shuffled=[...nums].sort(()=>Math.random()-.5).join(', ');
-  const wrong1=[...nums].sort((a,b)=>b-a).join(', ');
-  const least=Math.min(...nums), most=Math.max(...nums);
-  return withWhy({en:`Order from least to greatest: ${shuffled}`,
-    es:`Ordena de menor a mayor: ${shuffled}`,
-    answer:sorted,choices:shuf(uniq4([sorted,wrong1,[nums[1],nums[0],nums[2],nums[3]].join(', '),nums.join(', ')]))},
-    `Line the numbers up by place value, not by how many digits they have. ${least} is smallest and ${most} is largest, giving ${sorted}.`,
-    `Alinea los números por valor posicional, no por cuántos dígitos tienen. ${least} es el menor y ${most} el mayor, resultando ${sorted}.`);
+  return pick([
+    ()=>{ const nums=[(rand(1,9)/10),(rand(10,99)/100),(rand(100,999)/1000),(rand(1,9)/10+rand(1,4))].map(n=>+n.toFixed(3));
+      const sorted=[...nums].sort((a,b)=>a-b).join(', ');
+      const shuffled=[...nums].sort(()=>Math.random()-.5).join(', ');
+      const wrong1=[...nums].sort((a,b)=>b-a).join(', ');
+      const least=Math.min(...nums), most=Math.max(...nums);
+      return withWhy({en:`Order from least to greatest: ${shuffled}`,
+        es:`Ordena de menor a mayor: ${shuffled}`,
+        answer:sorted,choices:shuf(uniq4([sorted,wrong1,[nums[1],nums[0],nums[2],nums[3]].join(', '),nums.join(', ')]))},
+        `Line the numbers up by place value, not by how many digits they have. ${least} is smallest and ${most} is largest, giving ${sorted}.`,
+        `Alinea los números por valor posicional, no por cuántos dígitos tienen. ${least} es el menor y ${most} el mayor, resultando ${sorted}.`); },
+    ()=>{ const nums=[(rand(1,9)/10),(rand(10,99)/100),(rand(100,999)/1000),(rand(1,9)/10+rand(1,3))].map(n=>+n.toFixed(3));
+      const desc=[...nums].sort((a,b)=>b-a).join(', ');
+      const asc=[...nums].sort((a,b)=>a-b).join(', ');
+      const shuffled=[...nums].sort(()=>Math.random()-.5).join(', ');
+      const most=Math.max(...nums);
+      return withWhy({en:`Order from greatest to least: ${shuffled}`,
+        es:`Ordena de mayor a menor: ${shuffled}`,
+        answer:desc,choices:shuf(uniq4([desc,asc,[nums[2],nums[0],nums[1],nums[3]].join(', '),nums.join(', ')]))},
+        `Start with the largest whole-number part. ${most} is greatest, then compare tenths, giving ${desc}.`,
+        `Empieza con la parte entera más grande. ${most} es el mayor, luego compara las décimas, resultando ${desc}.`); },
+    ()=>{ const lo=(rand(10,40)/100), hi=(rand(60,95)/100);
+      const mid=+(((lo+hi)/2).toFixed(3));
+      const wrongs=[+(lo-0.05).toFixed(3), +(hi+0.05).toFixed(3), +(hi+0.2).toFixed(3)];
+      return withWhy(mkB(`Which decimal lies between ${lo.toFixed(2)} and ${hi.toFixed(2)}?`,
+        `¿Qué decimal está entre ${lo.toFixed(2)} y ${hi.toFixed(2)}?`,
+        String(mid), wrongs.map(String)),
+        `A number between them must be bigger than ${lo.toFixed(2)} and smaller than ${hi.toFixed(2)} — ${mid} fits.`,
+        `Un número entre ellos debe ser mayor que ${lo.toFixed(2)} y menor que ${hi.toFixed(2)} — ${mid} cumple.`); },
+    ()=>{ const whole=rand(1,4), t=rand(1,8);
+      const a=+(whole + t/10).toFixed(2), b=+(whole + (t+1)/10).toFixed(2);
+      const mid=+((a+b)/2).toFixed(2);
+      return withWhy(mkB(`Which decimal is between ${a} and ${b}?`,
+        `¿Qué decimal está entre ${a} y ${b}?`,
+        String(mid),[String(+(a-0.1).toFixed(2)),String(+(b+0.1).toFixed(2)),String(+(a-0.05).toFixed(2))]),
+        `${a} and ${b} differ by one tenth, so look at hundredths: ${mid} sits between them.`,
+        `${a} y ${b} difieren en una décima, así que mira las centésimas: ${mid} está entre ellos.`); },
+  ])();
 }
 
 // ── u5b: Adding & Subtracting Decimals ───────────────────────
@@ -1110,61 +1300,177 @@ function u5bMedium(){
     `Write ${bigX} as ${bigX.toFixed(2)} so both have two decimal places, then subtract: ${bigX.toFixed(2)} − ${smallX.toFixed(2)} = ${diff.toFixed(2)}.`,
     `Escribe ${bigX} como ${bigX.toFixed(2)} para que ambos tengan dos decimales, luego resta: ${bigX.toFixed(2)} − ${smallX.toFixed(2)} = ${diff.toFixed(2)}.`);
 }
+
 function u5bHard(){
-  const a=(rand(100,999)/100).toFixed(2),b=(rand(10,99)/10).toFixed(1),c=(rand(1,9)/1);
-  const ans=(+a+ +b+ +c).toFixed(2);
-  return withWhy(mkB(`${a} + ${b} + ${c} = ?`,`${a} + ${b} + ${c} = ?`,ans,[String((+ans+.1).toFixed(2)),String((+ans+1).toFixed(2)),String((+ans-.01).toFixed(2))]),
-    `Give every number two decimal places — ${a}, ${(+b).toFixed(2)}, ${(+c).toFixed(2)} — line up the points and add: ${ans}.`,
-    `Da a cada número dos decimales — ${a}, ${(+b).toFixed(2)}, ${(+c).toFixed(2)} — alinea los puntos y suma: ${ans}.`);
+  return pick([
+    ()=>{ const a=(rand(100,999)/100).toFixed(2),b=(rand(10,99)/10).toFixed(1),c=(rand(1,9)/1);
+      const ans=(+a+ +b+ +c).toFixed(2);
+      return withWhy(mkB(`${a} + ${b} + ${c} = ?`,`${a} + ${b} + ${c} = ?`,ans,[String((+ans+.1).toFixed(2)),String((+ans+1).toFixed(2)),String((+ans-.01).toFixed(2))]),
+        `Give every number two decimal places — ${a}, ${(+b).toFixed(2)}, ${(+c).toFixed(2)} — line up the points and add: ${ans}.`,
+        `Da a cada número dos decimales — ${a}, ${(+b).toFixed(2)}, ${(+c).toFixed(2)} — alinea los puntos y suma: ${ans}.`); },
+    ()=>{ const a=(rand(500,999)/100).toFixed(2),b=(rand(10,49)/10).toFixed(1),c=(rand(10,99)/100).toFixed(2);
+      const ans=(+a - +b - +c).toFixed(2);
+      return withWhy(mkB(`${a} − ${b} − ${c} = ?`,`${a} − ${b} − ${c} = ?`,ans,[String((+ans+.1).toFixed(2)),String((+ans-.1).toFixed(2)),String((+ans+.01).toFixed(2))]),
+        `Work left to right: ${a} − ${(+b).toFixed(2)} = ${(+a - +b).toFixed(2)}, then − ${c} = ${ans}.`,
+        `Trabaja de izquierda a derecha: ${a} − ${(+b).toFixed(2)} = ${(+a - +b).toFixed(2)}, luego − ${c} = ${ans}.`); },
+    ()=>{ const paid=(rand(1000,2000)/100).toFixed(2),i1=(rand(100,400)/100).toFixed(2),i2=(rand(100,400)/100).toFixed(2);
+      const change=(+paid - +i1 - +i2).toFixed(2);
+      return withWhy(mkB(`You pay with $${paid} for items costing $${i1} and $${i2}. What is the change?`,
+        `Pagas con $${paid} artículos que cuestan $${i1} y $${i2}. ¿Cuál es el cambio?`,
+        `$${change}`,[`$${(+change+1).toFixed(2)}`,`$${(+change-0.1).toFixed(2)}`,`$${(+i1 + +i2).toFixed(2)}`]),
+        `Add the items first: ${i1} + ${i2} = ${(+i1 + +i2).toFixed(2)}. Then ${paid} − ${(+i1 + +i2).toFixed(2)} = ${change}, so the change is $${change}.`,
+        `Suma primero los artículos: ${i1} + ${i2} = ${(+i1 + +i2).toFixed(2)}. Luego ${paid} − ${(+i1 + +i2).toFixed(2)} = ${change}, así que el cambio es $${change}.`); },
+    ()=>{ const total=(rand(500,999)/100).toFixed(2),known=(rand(100,400)/100).toFixed(2);
+      const missing=(+total - +known).toFixed(2);
+      return withWhy(mkB(`${known} + ? = ${total}`,`${known} + ? = ${total}`,
+        missing,[String((+missing+.1).toFixed(2)),String((+missing-.1).toFixed(2)),String((+total + +known).toFixed(2))]),
+        `Subtract to find the missing part: ${total} − ${known} = ${missing}.`,
+        `Resta para hallar la parte que falta: ${total} − ${known} = ${missing}.`); },
+  ])();
 }
 
 // ── u5c: Multiplying Decimals ────────────────────────────────
+
 function u5cEasy(){
-  const a=rand(2,9),b=(rand(1,9)/10).toFixed(1),ans=(a* +b).toFixed(1);
-  return withWhy(mkB(`${a} × ${b} = ?`,`${a} × ${b} = ?`,ans,nearWrongs(+ans,3,2).map(v=>v.toString())),
-    `Ignore the point: ${a} × ${Math.round(+b*10)} = ${a*Math.round(+b*10)}. There is 1 decimal place in ${b}, so put 1 back: ${ans}.`,
-    `Ignora el punto: ${a} × ${Math.round(+b*10)} = ${a*Math.round(+b*10)}. Hay 1 lugar decimal en ${b}, así que devuelve 1: ${ans}.`);
+  return pick([
+    ()=>{ const a=rand(2,9),b=(rand(1,9)/10).toFixed(1),ans=(a* +b).toFixed(1);
+      return withWhy(mkB(`${a} × ${b} = ?`,`${a} × ${b} = ?`,ans,nearWrongs(+ans,3,2).map(v=>`${v}`)),
+        `Ignore the point: ${a} × ${Math.round(+b*10)} = ${a*Math.round(+b*10)}. There is 1 decimal place in ${b}, so put 1 back: ${ans}.`,
+        `Ignora el punto: ${a} × ${Math.round(+b*10)} = ${a*Math.round(+b*10)}. Hay 1 lugar decimal en ${b}, así que devuelve 1: ${ans}.`); },
+    ()=>{ const a=(rand(1,9)/10).toFixed(1),b=rand(2,9),ans=(+a*b).toFixed(1);
+      return withWhy(mkB(`${a} × ${b} = ?`,`${a} × ${b} = ?`,ans,nearWrongs(+ans,3,2).map(v=>`${v}`)),
+        `Ignore the point: ${Math.round(+a*10)} × ${b} = ${Math.round(+a*10)*b}. One decimal place in ${a}, so put 1 back: ${ans}.`,
+        `Ignora el punto: ${Math.round(+a*10)} × ${b} = ${Math.round(+a*10)*b}. Un lugar decimal en ${a}, así que devuelve 1: ${ans}.`); },
+    ()=>{ const n=rand(3,9),price=(rand(1,9)/10).toFixed(1),total=(n* +price).toFixed(1);
+      return withWhy(mkB(`Pencils cost $${price} each. What do ${n} pencils cost?`,
+        `Los lápices cuestan $${price} cada uno. ¿Cuánto cuestan ${n} lápices?`,
+        `$${total}`,[`$${(+total+1).toFixed(1)}`,`$${(n+ +price).toFixed(1)}`,`$${(+total-0.5).toFixed(1)}`]),
+        `Multiply: ${n} × ${Math.round(+price*10)} = ${n*Math.round(+price*10)}, then put the 1 decimal place back — $${total}.`,
+        `Multiplica: ${n} × ${Math.round(+price*10)} = ${n*Math.round(+price*10)}, luego devuelve el 1 lugar decimal — $${total}.`); },
+    ()=>{ const a=rand(2,20),ans=(a*0.1).toFixed(1);
+      return withWhy(mkB(`${a} × 0.1 = ?`,`${a} × 0.1 = ?`,ans,[String(a),String((a*10).toFixed(1)),String((a*0.01).toFixed(2))]),
+        `Multiplying by 0.1 makes a number ten times smaller, so ${a} becomes ${ans}.`,
+        `Multiplicar por 0.1 hace un número diez veces más pequeño, así que ${a} se convierte en ${ans}.`); },
+  ])();
 }
+
 function u5cMedium(){
-  const a=(rand(11,99)/10).toFixed(1),b=(rand(2,9)/10).toFixed(1),ans=(+a* +b).toFixed(2);
-  if(rand(0,1)===0) return withWhy(mkB(`${a} × ${b} = ?`,`${a} × ${b} = ?`,ans,[String((+ans+.1).toFixed(2)),String((+ans-.1).toFixed(2)),String((+ans+1).toFixed(2))]),
-    `Ignore the points: ${Math.round(+a*10)} × ${Math.round(+b*10)} = ${Math.round(+a*10)*Math.round(+b*10)}. Both factors have 1 decimal place, so put 2 back: ${ans}.`,
-    `Ignora los puntos: ${Math.round(+a*10)} × ${Math.round(+b*10)} = ${Math.round(+a*10)*Math.round(+b*10)}. Ambos factores tienen 1 lugar decimal, así que devuelve 2: ${ans}.`);
-  return u5cEasy();
+  return pick([
+    ()=>{ const a=(rand(11,99)/10).toFixed(1),b=(rand(2,9)/10).toFixed(1),ans=(+a* +b).toFixed(2);
+      return withWhy(mkB(`${a} × ${b} = ?`,`${a} × ${b} = ?`,ans,[String((+ans+.1).toFixed(2)),String((+ans-.1).toFixed(2)),String((+ans+1).toFixed(2))]),
+        `Ignore the points: ${Math.round(+a*10)} × ${Math.round(+b*10)} = ${Math.round(+a*10)*Math.round(+b*10)}. Both factors have 1 decimal place, so put 2 back: ${ans}.`,
+        `Ignora los puntos: ${Math.round(+a*10)} × ${Math.round(+b*10)} = ${Math.round(+a*10)*Math.round(+b*10)}. Ambos factores tienen 1 lugar decimal, así que devuelve 2: ${ans}.`); },
+    ()=>{ const a=(rand(11,99)/100).toFixed(2),b=rand(2,9),ans=(+a*b).toFixed(2);
+      return withWhy(mkB(`${a} × ${b} = ?`,`${a} × ${b} = ?`,ans,[String((+ans+.1).toFixed(2)),String((+ans-.01).toFixed(2)),String((+ans*10).toFixed(2))]),
+        `Ignore the point: ${Math.round(+a*100)} × ${b} = ${Math.round(+a*100)*b}. Two decimal places in ${a}, so put 2 back: ${ans}.`,
+        `Ignora el punto: ${Math.round(+a*100)} × ${b} = ${Math.round(+a*100)*b}. Dos lugares decimales en ${a}, así que devuelve 2: ${ans}.`); },
+    ()=>{ const kg=(rand(11,49)/10).toFixed(1),price=(rand(2,9)/10).toFixed(1),total=(+kg* +price).toFixed(2);
+      return withWhy(mkB(`Apples cost $${price} per kg. What do ${kg} kg cost?`,
+        `Las manzanas cuestan $${price} por kg. ¿Cuánto cuestan ${kg} kg?`,
+        `$${total}`,[`$${(+total+1).toFixed(2)}`,`$${(+kg + +price).toFixed(2)}`,`$${(+total/10).toFixed(2)}`]),
+        `Multiply ${Math.round(+kg*10)} × ${Math.round(+price*10)} = ${Math.round(+kg*10)*Math.round(+price*10)}, then put 2 decimal places back — $${total}.`,
+        `Multiplica ${Math.round(+kg*10)} × ${Math.round(+price*10)} = ${Math.round(+kg*10)*Math.round(+price*10)}, luego devuelve 2 lugares decimales — $${total}.`); },
+    ()=>{ const a=(rand(11,99)/10).toFixed(1),ans=(+a*0.5).toFixed(2);
+      return withWhy(mkB(`${a} × 0.5 = ?`,`${a} × 0.5 = ?`,ans,[String((+a*2).toFixed(2)),String((+a+0.5).toFixed(2)),String((+ans+1).toFixed(2))]),
+        `Multiplying by 0.5 is the same as halving, so ${a} becomes ${ans}.`,
+        `Multiplicar por 0.5 es lo mismo que dividir a la mitad, así que ${a} se convierte en ${ans}.`); },
+  ])();
 }
+
 function u5cHard(){
-  const a=(rand(2,9)/10).toFixed(1),b=rand(2,9),ans=(+a*b).toFixed(1);
-  if(rand(0,1)===0) return withWhy(mkB(`${a} × ${b} = ?`,`${a} × ${b} = ?`,ans,nearWrongs(+ans,3,2).map(String)),
-    `Ignore the point: ${Math.round(+a*10)} × ${b} = ${Math.round(+a*10)*b}. One decimal place in ${a}, so put 1 back: ${ans}.`,
-    `Ignora el punto: ${Math.round(+a*10)} × ${b} = ${Math.round(+a*10)*b}. Un lugar decimal en ${a}, así que devuelve 1: ${ans}.`);
-  const x=(rand(10,50)/10).toFixed(1),y=(rand(10,50)/10).toFixed(1),p=(+x* +y).toFixed(2);
-  return withWhy(mkB(`${x} × ${y} = ?`,`${x} × ${y} = ?`,p,[String((+p+.1).toFixed(2)),String((+p-1).toFixed(2)),String((+p+1).toFixed(2))]),
-    `Ignore the points: ${Math.round(+x*10)} × ${Math.round(+y*10)} = ${Math.round(+x*10)*Math.round(+y*10)}. Two decimal places altogether, so put 2 back: ${p}.`,
-    `Ignora los puntos: ${Math.round(+x*10)} × ${Math.round(+y*10)} = ${Math.round(+x*10)*Math.round(+y*10)}. Dos lugares decimales en total, así que devuelve 2: ${p}.`);
+  return pick([
+    ()=>{ const a=(rand(2,9)/10).toFixed(1),b=rand(2,9),ans=(+a*b).toFixed(1);
+      return withWhy(mkB(`${a} × ${b} = ?`,`${a} × ${b} = ?`,ans,nearWrongs(+ans,3,2).map(String)),
+        `Ignore the point: ${Math.round(+a*10)} × ${b} = ${Math.round(+a*10)*b}. One decimal place in ${a}, so put 1 back: ${ans}.`,
+        `Ignora el punto: ${Math.round(+a*10)} × ${b} = ${Math.round(+a*10)*b}. Un lugar decimal en ${a}, así que devuelve 1: ${ans}.`); },
+    ()=>{ const x=(rand(10,50)/10).toFixed(1),y=(rand(10,50)/10).toFixed(1),p=(+x* +y).toFixed(2);
+      return withWhy(mkB(`${x} × ${y} = ?`,`${x} × ${y} = ?`,p,[String((+p+.1).toFixed(2)),String((+p-1).toFixed(2)),String((+p+1).toFixed(2))]),
+        `Ignore the points: ${Math.round(+x*10)} × ${Math.round(+y*10)} = ${Math.round(+x*10)*Math.round(+y*10)}. Two decimal places altogether, so put 2 back: ${p}.`,
+        `Ignora los puntos: ${Math.round(+x*10)} × ${Math.round(+y*10)} = ${Math.round(+x*10)*Math.round(+y*10)}. Dos lugares decimales en total, así que devuelve 2: ${p}.`); },
+    ()=>{ const a=(rand(2,9)/10).toFixed(1),b=(rand(2,9)/10).toFixed(1),c=rand(2,5);
+      const p=(+a* +b*c).toFixed(2);
+      return withWhy(mkB(`${a} × ${b} × ${c} = ?`,`${a} × ${b} × ${c} = ?`,p,[String((+p+.1).toFixed(2)),String((+p*10).toFixed(2)),String((+p-.1).toFixed(2))]),
+        `Work left to right: ${Math.round(+a*10)} × ${Math.round(+b*10)} = ${Math.round(+a*10)*Math.round(+b*10)}, which is ${(+a* +b).toFixed(2)} with 2 places back, then × ${c} = ${p}.`,
+        `Trabaja de izquierda a derecha: ${Math.round(+a*10)} × ${Math.round(+b*10)} = ${Math.round(+a*10)*Math.round(+b*10)}, que es ${(+a* +b).toFixed(2)} con 2 lugares devueltos, luego × ${c} = ${p}.`); },
+    ()=>{ const rate=(rand(11,49)/10).toFixed(1),hrs=(rand(11,29)/10).toFixed(1),pay=(+rate* +hrs).toFixed(2);
+      return withWhy(mkB(`A job pays $${rate} per hour. What is the pay for ${hrs} hours?`,
+        `Un trabajo paga $${rate} por hora. ¿Cuál es el pago por ${hrs} horas?`,
+        `$${pay}`,[`$${(+pay+1).toFixed(2)}`,`$${(+rate + +hrs).toFixed(2)}`,`$${(+pay/10).toFixed(2)}`]),
+        `Multiply ${Math.round(+rate*10)} × ${Math.round(+hrs*10)} = ${Math.round(+rate*10)*Math.round(+hrs*10)}, then put 2 decimal places back — $${pay}.`,
+        `Multiplica ${Math.round(+rate*10)} × ${Math.round(+hrs*10)} = ${Math.round(+rate*10)*Math.round(+hrs*10)}, luego devuelve 2 lugares decimales — $${pay}.`); },
+  ])();
 }
 
 // ── u5d: Dividing Decimals ───────────────────────────────────
+
 function u5dEasy(){
-  const whole=rand(2,5),ans=(rand(1,9)/10).toFixed(1),dividend=(whole* +ans).toFixed(1);
-  return withWhy(mkB(`${dividend} ÷ ${whole} = ?`,`${dividend} ÷ ${whole} = ?`,ans,[String((+ans+.1).toFixed(1)),String((+ans-.1).toFixed(1)),String((+ans+.2).toFixed(1))]),
-    `The divisor ${whole} is already whole, so divide straight through — check it: ${whole} × ${ans} = ${dividend}.`,
-    `El divisor ${whole} ya es entero, así que divide directamente — compruébalo: ${whole} × ${ans} = ${dividend}.`);
+  return pick([
+    ()=>{ const whole=rand(2,5),ans=(rand(1,9)/10).toFixed(1),dividend=(whole* +ans).toFixed(1);
+      return withWhy(mkB(`${dividend} ÷ ${whole} = ?`,`${dividend} ÷ ${whole} = ?`,ans,[String((+ans+.1).toFixed(1)),String((+ans-.1).toFixed(1)),String((+ans+.2).toFixed(1))]),
+        `The divisor ${whole} is already whole, so divide straight through — check it: ${whole} × ${ans} = ${dividend}.`,
+        `El divisor ${whole} ya es entero, así que divide directamente — compruébalo: ${whole} × ${ans} = ${dividend}.`); },
+    ()=>{ const q=rand(2,9),d=rand(2,8),n=q*d,ans=(n/d).toFixed(1);
+      const dividend=(n/10).toFixed(1),res=(+dividend/d).toFixed(2);
+      return withWhy(mkB(`${dividend} ÷ ${d} = ?`,`${dividend} ÷ ${d} = ?`,res,[String((+res+.1).toFixed(2)),String((+res*10).toFixed(2)),String((+res-.01).toFixed(2))]),
+        `Divide as usual and keep the point in place — check it: ${d} × ${res} = ${dividend}.`,
+        `Divide como siempre y mantén el punto en su lugar — compruébalo: ${d} × ${res} = ${dividend}.`); },
+    ()=>{ const people=rand(2,6),each=(rand(115,985)/100).toFixed(2),total=(people* +each).toFixed(2);
+      return withWhy(mkB(`$${total} is shared equally between ${people} people. How much does each get?`,
+        `$${total} se reparte en partes iguales entre ${people} personas. ¿Cuánto recibe cada una?`,
+        `$${each}`,[`$${(+each+1).toFixed(2)}`,`$${(+each-1).toFixed(2)}`,`$${(+each/2).toFixed(2)}`]),
+        `Divide the total by ${people}, keeping the point in place: each gets $${each}. Check it — ${people} × ${each} = ${total}.`,
+        `Divide el total entre ${people}, manteniendo el punto en su lugar: cada una recibe $${each}. Compruébalo — ${people} × ${each} = ${total}.`); },
+    ()=>{ const a=(rand(11,99)/10).toFixed(1),ans=(+a/10).toFixed(2);
+      return withWhy(mkB(`${a} ÷ 10 = ?`,`${a} ÷ 10 = ?`,ans,[String((+a*10).toFixed(1)),String((+a/2).toFixed(2)),String((+ans/10).toFixed(3))]),
+        `Dividing by 10 shifts every digit one place right, so ${a} becomes ${ans}.`,
+        `Dividir entre 10 mueve cada dígito un lugar a la derecha, así que ${a} se convierte en ${ans}.`); },
+  ])();
 }
+
 function u5dMedium(){
-  if(rand(0,1)===0){
-    const ans=rand(2,8),div=(rand(1,9)/10).toFixed(1),dividend=(ans* +div).toFixed(1);
-    return withWhy(mkB(`${dividend} ÷ ${div} = ?`,`${dividend} ÷ ${div} = ?`,String(ans),nearWrongs(ans,3,2)),
-      `Move both points one place: ${dividend} ÷ ${div} becomes ${Math.round(+dividend*10)} ÷ ${Math.round(+div*10)} = ${ans}.`,
-      `Mueve ambos puntos un lugar: ${dividend} ÷ ${div} se convierte en ${Math.round(+dividend*10)} ÷ ${Math.round(+div*10)} = ${ans}.`);
-  }
-  return u5dEasy();
+  return pick([
+    ()=>{ const ans=rand(2,8),div=(rand(1,9)/10).toFixed(1),dividend=(ans* +div).toFixed(1);
+      return withWhy(mkB(`${dividend} ÷ ${div} = ?`,`${dividend} ÷ ${div} = ?`,String(ans),nearWrongs(ans,3,2)),
+        `Move both points one place: ${dividend} ÷ ${div} becomes ${Math.round(+dividend*10)} ÷ ${Math.round(+div*10)} = ${ans}.`,
+        `Mueve ambos puntos un lugar: ${dividend} ÷ ${div} se convierte en ${Math.round(+dividend*10)} ÷ ${Math.round(+div*10)} = ${ans}.`); },
+    ()=>{ const ans=(rand(11,49)/10).toFixed(1),div=rand(2,6),dividend=(+ans*div).toFixed(1);
+      return withWhy(mkB(`${dividend} ÷ ${div} = ?`,`${dividend} ÷ ${div} = ?`,ans,[String((+ans+.1).toFixed(1)),String((+ans-.1).toFixed(1)),String((+ans*2).toFixed(1))]),
+        `The divisor is whole, so divide straight through — check it: ${div} × ${ans} = ${dividend}.`,
+        `El divisor es entero, así que divide directamente — compruébalo: ${div} × ${ans} = ${dividend}.`); },
+    ()=>{ const each=(rand(2,9)/10).toFixed(1),n=rand(3,9),total=(n* +each).toFixed(1);
+      return withWhy(mkB(`Ribbon costs $${each} per metre. How many metres can you buy for $${total}?`,
+        `La cinta cuesta $${each} por metro. ¿Cuántos metros puedes comprar con $${total}?`,
+        `${n} m`,[`${n+1} m`,`${n-1} m`,`${(n*2)} m`]),
+        `Move both points one place: ${total} ÷ ${each} becomes ${Math.round(+total*10)} ÷ ${Math.round(+each*10)} = ${n}, so you can buy ${n} m.`,
+        `Mueve ambos puntos un lugar: ${total} ÷ ${each} se convierte en ${Math.round(+total*10)} ÷ ${Math.round(+each*10)} = ${n}, así que puedes comprar ${n} m.`); },
+    ()=>{ const ans=rand(2,9),div=(rand(11,49)/100).toFixed(2),dividend=(ans* +div).toFixed(2);
+      return withWhy(mkB(`${dividend} ÷ ${div} = ?`,`${dividend} ÷ ${div} = ?`,String(ans),nearWrongs(ans,3,2)),
+        `Move both points two places: ${dividend} ÷ ${div} becomes ${Math.round(+dividend*100)} ÷ ${Math.round(+div*100)} = ${ans}.`,
+        `Mueve ambos puntos dos lugares: ${dividend} ÷ ${div} se convierte en ${Math.round(+dividend*100)} ÷ ${Math.round(+div*100)} = ${ans}.`); },
+  ])();
 }
+
 function u5dHard(){
-  const a=(rand(2,9)/10).toFixed(1),b=(rand(2,5)/10).toFixed(1),ans=(+a / +b);
-  if(Number.isInteger(ans)) return withWhy(mkB(`${a} ÷ ${b} = ?`,`${a} ÷ ${b} = ?`,String(ans),nearWrongs(ans,3,2)),
-    `Move both points one place: ${a} ÷ ${b} becomes ${Math.round(+a*10)} ÷ ${Math.round(+b*10)} = ${ans}.`,
-    `Mueve ambos puntos un lugar: ${a} ÷ ${b} se convierte en ${Math.round(+a*10)} ÷ ${Math.round(+b*10)} = ${ans}.`);
-  return u5dMedium();
+  return pick([
+    ()=>{ const b=(rand(2,5)/10).toFixed(1),ansv=rand(2,9),a=(+b*ansv).toFixed(1);
+      return withWhy(mkB(`${a} ÷ ${b} = ?`,`${a} ÷ ${b} = ?`,String(ansv),nearWrongs(ansv,3,2)),
+        `Move both points one place: ${a} ÷ ${b} becomes ${Math.round(+a*10)} ÷ ${Math.round(+b*10)} = ${ansv}.`,
+        `Mueve ambos puntos un lugar: ${a} ÷ ${b} se convierte en ${Math.round(+a*10)} ÷ ${Math.round(+b*10)} = ${ansv}.`); },
+    ()=>{ const div=(rand(2,9)/100).toFixed(2),ansv=rand(2,9),dividend=(+div*ansv).toFixed(2);
+      return withWhy(mkB(`${dividend} ÷ ${div} = ?`,`${dividend} ÷ ${div} = ?`,String(ansv),nearWrongs(ansv,3,2)),
+        `Move both points two places: ${dividend} ÷ ${div} becomes ${Math.round(+dividend*100)} ÷ ${Math.round(+div*100)} = ${ansv}.`,
+        `Mueve ambos puntos dos lugares: ${dividend} ÷ ${div} se convierte en ${Math.round(+dividend*100)} ÷ ${Math.round(+div*100)} = ${ansv}.`); },
+    ()=>{ const per=(rand(11,49)/10).toFixed(1),n=rand(3,8),total=(+per*n).toFixed(1);
+      return withWhy(mkB(`A ${total} m rope is cut into pieces ${per} m long. How many pieces are there?`,
+        `Una cuerda de ${total} m se corta en trozos de ${per} m. ¿Cuántos trozos hay?`,
+        String(n),nearWrongs(n,3,2)),
+        `Move both points one place: ${total} ÷ ${per} becomes ${Math.round(+total*10)} ÷ ${Math.round(+per*10)} = ${n}.`,
+        `Mueve ambos puntos un lugar: ${total} ÷ ${per} se convierte en ${Math.round(+total*10)} ÷ ${Math.round(+per*10)} = ${n}.`); },
+    ()=>{ const div=(rand(2,9)/10).toFixed(1),q=(rand(11,49)/10).toFixed(1),dividend=(+div* +q).toFixed(2);
+      return withWhy(mkB(`${dividend} ÷ ${div} = ?`,`${dividend} ÷ ${div} = ?`,q,[String((+q+.1).toFixed(1)),String((+q-.1).toFixed(1)),String((+q*10).toFixed(1))]),
+        `Move both points one place: ${dividend} ÷ ${div} becomes ${(+dividend*10).toFixed(1)} ÷ ${Math.round(+div*10)} = ${q}.`,
+        `Mueve ambos puntos un lugar: ${dividend} ÷ ${div} se convierte en ${(+dividend*10).toFixed(1)} ÷ ${Math.round(+div*10)} = ${q}.`); },
+  ])();
 }
 
 // ── u5z: Let's Put it to Work (u5 mix) ───────────────────────
