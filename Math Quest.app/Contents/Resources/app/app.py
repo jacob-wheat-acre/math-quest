@@ -179,7 +179,27 @@ LEVEL_EMOJIS     = [''] + [l['emoji'] for l in LEVELS]
 # finish and perfect bonuses and 620 of flat item bonuses — so 15,000 clears
 # legitimate play comfortably. Item drops max out at 5 (base + perfect + 2 from
 # adventure_pack + 1 guaranteed legendary).
-MAX_ROUND_XP    = 15000
+# Difficulty is chosen by the student, not the teacher. These three tables make
+# choosing a harder level worth it. Without them the easiest setting dominates on
+# every axis — the streak multiplier (up to 3x), the round bonus and the
+# accuracy-driven loot all reward *not missing*, which swamps the 15->30 XP
+# difference between an easy and a hard question.
+#
+#   index 0 = easy only, 1 = up to medium, 2 = full ramp
+DIFF_XP_MULT   = [1.0, 1.3, 1.7]   # applied to question + finish + round bonus
+# Accuracy is judged against what the student actually attempted, so a 8/10 on
+# the full ramp counts as a top-tier round just as 10/10 does on easy only.
+DIFF_TOP_ACC   = [1.0, 0.9, 0.8]   # earns the round bonus and a second item
+DIFF_MID_ACC   = [0.7, 0.6, 0.5]   # earns an uncommon rather than a common
+
+# The theoretical maximum round is now (11,230 x 1.7) + 620 flat item bonuses =
+# 19,711, so the forged-request ceiling has to clear that. Flat item bonuses are
+# deliberately NOT multiplied — the item labels promise an exact number and #5
+# was about exactly that kind of drift.
+DIFF_LABELS = ['Easy only', 'Easy + Medium', 'Full ramp']
+DIFF_ICONS  = ['🟢', '🟡', '🔴']
+
+MAX_ROUND_XP    = 25000
 MAX_ROUND_ITEMS = 10
 
 # XP required to unlock each cosmetic. The client used to hold these thresholds
@@ -585,6 +605,7 @@ def init_db():
             "ALTER TABLE characters ADD COLUMN unit_rounds   TEXT DEFAULT '{}'",
             'ALTER TABLE characters ADD COLUMN pin           TEXT DEFAULT NULL',
             'ALTER TABLE characters ADD COLUMN week_rounds   INTEGER DEFAULT 0',
+            'ALTER TABLE characters ADD COLUMN difficulty    INTEGER DEFAULT 2',
         ]:
             try:
                 c.execute(col_sql)
@@ -626,7 +647,6 @@ def init_db():
         # Default settings
         for uid in IM_UNITS:
             c.execute('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', (uid, '1'))
-        c.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('max_difficulty', '2')")
         c.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('week_start', ?)", (this_monday(),))
         # Migrate: recalculate all stored levels in case LEVEL_THRESHOLDS changed
         try:
@@ -675,7 +695,11 @@ def api_auth():
 def index():
     return render_template('index.html', levels=LEVELS, cosmetic_xp=COSMETICS,
                            unit_groups=UNIT_GROUPS_JS, sub_topics=SUB_TOPICS_JS,
-                           items=ITEMS, avatars=AVATARS)
+                           items=ITEMS, avatars=AVATARS,
+                           diff_balance={'xp_mult': DIFF_XP_MULT,
+                                         'top_acc': DIFF_TOP_ACC,
+                                         'mid_acc': DIFF_MID_ACC,
+                                         'labels':  DIFF_LABELS})
 
 @app.route('/favicon.ico')
 def favicon():
@@ -715,11 +739,11 @@ def favicon():
 def api_settings():
     with sqlite3.connect(DB) as c:
         rows = c.execute(
-            "SELECT key, value FROM settings WHERE key LIKE 'u%' OR key='max_difficulty'"
+            "SELECT key, value FROM settings WHERE key LIKE 'u%'"
         ).fetchall()
     result = {}
     for k, v in rows:
-        result[k] = int(v) if k == 'max_difficulty' else (v == '1')
+        result[k] = (v == '1')
     return jsonify(result)
 
 @app.route('/teacher/toggle', methods=['POST'])
@@ -734,21 +758,6 @@ def teacher_toggle():
     with sqlite3.connect(DB) as c:
         c.execute('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)',
                   (unit_id, '1' if enabled else '0'))
-    return jsonify({'ok': True})
-
-@app.route('/teacher/set_difficulty', methods=['POST'])
-@require_teacher
-def teacher_set_difficulty():
-    d = request.get_json(force=True)
-    try:
-        level = int(d.get('level', 2))
-    except (TypeError, ValueError):
-        return jsonify({'ok': False, 'error': 'invalid'}), 400
-    if level not in (0, 1, 2):
-        return jsonify({'ok': False, 'error': 'invalid level'}), 400
-    with sqlite3.connect(DB) as c:
-        c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES ('max_difficulty', ?)",
-                  (str(level),))
     return jsonify({'ok': True})
 
 @app.route('/api/question_result', methods=['POST'])
@@ -791,7 +800,7 @@ def get_character(name):
     with sqlite3.connect(DB) as c:
         maybe_reset_week(c)     # this route reads week_xp, so it must rotate first
         row = c.execute(
-            "SELECT xp, level, items, rounds_played, COALESCE(cosmetics,'{}'), COALESCE(unit_xp,'{}'), COALESCE(week_xp,0), COALESCE(unit_rounds,'{}') FROM characters WHERE name=?", (name,)
+            "SELECT xp, level, items, rounds_played, COALESCE(cosmetics,'{}'), COALESCE(unit_xp,'{}'), COALESCE(week_xp,0), COALESCE(unit_rounds,'{}'), COALESCE(difficulty,2) FROM characters WHERE name=?", (name,)
         ).fetchone()
         if not row:
             # Read-only: characters are created via /api/auth (which enforces the
@@ -799,14 +808,15 @@ def get_character(name):
             # here let any unauthenticated GET inject arbitrary roster entries.
             return jsonify({'name': name, 'xp': 0, 'level': 1,
                             'items': [], 'rounds_played': 0, 'new': True,
-                            'cosmetics': {}, 'unit_xp': {}, 'week_xp': 0, 'unit_rounds': {}})
-        xp, level, items_json, rounds, cosmetics_json, unit_xp_json, week_xp, unit_rounds_json = row
+                            'cosmetics': {}, 'unit_xp': {}, 'week_xp': 0, 'unit_rounds': {},
+                            'difficulty': 2})
+        xp, level, items_json, rounds, cosmetics_json, unit_xp_json, week_xp, unit_rounds_json, difficulty = row
         return jsonify({'name': name, 'xp': xp, 'level': level,
                         'items': json.loads(items_json or '[]'),
                         'rounds_played': rounds, 'new': False,
                         'cosmetics': json.loads(cosmetics_json or '{}'),
                         'unit_xp': json.loads(unit_xp_json or '{}'),
-                        'week_xp': week_xp,
+                        'week_xp': week_xp, 'difficulty': difficulty,
                         'unit_rounds': json.loads(unit_rounds_json or '{}')})
 
 @app.route('/api/character/<name>/equip', methods=['POST'])
@@ -855,6 +865,24 @@ def use_item(name):
         items.remove(key)
         c.execute('UPDATE characters SET items=? WHERE name=?', (json.dumps(items), name))
     return jsonify({'ok': True, 'items': items})
+
+@app.route('/api/character/<name>/difficulty', methods=['POST'])
+def set_difficulty(name):
+    """Students choose their own challenge level; the teacher sees what they picked."""
+    name = clean_name(name)
+    if not name:
+        return jsonify({'ok': False, 'error': 'invalid name'}), 400
+    try:
+        level = int(request.get_json(force=True).get('difficulty'))
+    except (TypeError, ValueError):
+        return jsonify({'ok': False, 'error': 'invalid difficulty'}), 400
+    if level not in (0, 1, 2):
+        return jsonify({'ok': False, 'error': 'invalid difficulty'}), 400
+    with sqlite3.connect(DB) as c:
+        if not c.execute('SELECT 1 FROM characters WHERE name=?', (name,)).fetchone():
+            return jsonify({'ok': False, 'error': 'not found'}), 404
+        c.execute('UPDATE characters SET difficulty=? WHERE name=?', (level, name))
+    return jsonify({'ok': True, 'difficulty': level, 'label': DIFF_LABELS[level]})
 
 @app.route('/api/character/<name>/reward', methods=['POST'])
 def give_reward(name):
@@ -1157,14 +1185,19 @@ def teacher():
     with sqlite3.connect(DB) as c:
         chars_raw = c.execute(
             'SELECT name, xp, level, items, rounds_played, last_played, '
-            'COALESCE(rounds_en,0), COALESCE(rounds_es,0), COALESCE(pin,"—") '
+            'COALESCE(rounds_en,0), COALESCE(rounds_es,0), COALESCE(pin,"—"), '
+            'COALESCE(difficulty,2) '
             'FROM characters ORDER BY xp DESC LIMIT 30'
         ).fetchall()
         total_rounds = c.execute('SELECT COALESCE(SUM(rounds_played),0) FROM characters').fetchone()[0]
+        spread_rows  = c.execute(
+            'SELECT COALESCE(difficulty,2), COUNT(*) FROM characters '
+            'WHERE rounds_played > 0 GROUP BY COALESCE(difficulty,2)'
+        ).fetchall()
         char_count   = c.execute('SELECT COUNT(*) FROM characters').fetchone()[0]
         max_level    = max((calc_level(r[0]) for r in c.execute('SELECT xp FROM characters').fetchall()), default=1)
         settings_rows = c.execute(
-            "SELECT key, value FROM settings WHERE key LIKE 'u%' OR key='max_difficulty' ORDER BY key"
+            "SELECT key, value FROM settings WHERE key LIKE 'u%' ORDER BY key"
         ).fetchall()
         diag_rows = c.execute(
             'SELECT unit_id, difficulty, attempts, misses FROM question_stats'
@@ -1176,11 +1209,14 @@ def teacher():
     chars    = [{'name': r[0], 'xp': r[1], 'level': calc_level(r[1]),  # always derive from XP
                  'item_count': len(json.loads(r[3] or '[]')),
                  'rounds': r[4], 'last_played': (r[5] or '')[:10],
-                 'rounds_en': r[6], 'rounds_es': r[7], 'pin': r[8]}
+                 'rounds_en': r[6], 'rounds_es': r[7], 'pin': r[8],
+                 'difficulty': r[9], 'difficulty_label': DIFF_LABELS[r[9]]}
                 for r in chars_raw]
     spanish_count = sum(1 for c in chars if c['rounds_es'] > 0)
-    settings = {r[0]: r[1] == '1' for r in settings_rows if r[0] != 'max_difficulty'}
-    max_difficulty = next((int(r[1]) for r in settings_rows if r[0] == 'max_difficulty'), 2)
+    _spread    = {d: n for d, n in spread_rows}
+    diff_spread = [{'level': d, 'label': DIFF_LABELS[d], 'icon': DIFF_ICONS[d],
+                    'count': _spread.get(d, 0)} for d in (0, 1, 2)]
+    settings = {r[0]: r[1] == '1' for r in settings_rows}
 
     # ── Per-student lookup: {uid: {diff: {name: {attempts, misses, miss_rate}}}}
     stu = {}
@@ -1273,7 +1309,7 @@ def teacher():
         unit_groups=TEACHER_GROUPS,
         chars=chars, qr=make_qr(url), url=url, msg=msg,
         total_rounds=total_rounds, char_count=char_count, max_level=max_level,
-        settings=settings, diag_data=diag_data, max_difficulty=max_difficulty,
+        settings=settings, diag_data=diag_data, diff_spread=diff_spread,
         needs_attention=needs_attention, spanish_count=spanish_count)
 
 @app.route('/teacher/delete_student', methods=['POST'])
@@ -1301,7 +1337,6 @@ def teacher_reset():
             # Re-seed settings defaults after reset
             for uid in IM_UNITS:
                 c.execute('INSERT OR IGNORE INTO settings (key,value) VALUES (?,?)', (uid,'1'))
-            c.execute("INSERT OR REPLACE INTO settings (key,value) VALUES ('max_difficulty','2')")
         return redirect('/teacher?msg=cleared')
     return redirect('/teacher?msg=wrong')
 

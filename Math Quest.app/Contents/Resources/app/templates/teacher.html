@@ -321,28 +321,20 @@
     <div class="card">
       <div class="card-title">📚 IM Unit Modules</div>
 
-      <!-- Difficulty throttle (top of this card) -->
+      <!-- Difficulty is chosen by each student; this reports what they picked -->
       <div style="margin-bottom:18px">
-        <div style="font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">🎯 Question Difficulty</div>
+        <div style="font-size:.68rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">🎯 Challenge Level — chosen by students</div>
         <div class="diff-seg">
-          <button class="diff-seg-btn {% if max_difficulty == 0 %}ds-active-0{% endif %}"
-                  onclick="setDifficulty(0)">
-            🟢 Easy<br>Only
-          </button>
-          <button class="diff-seg-btn {% if max_difficulty == 1 %}ds-active-1{% endif %}"
-                  onclick="setDifficulty(1)">
-            🟡 Easy +<br>Medium
-          </button>
-          <button class="diff-seg-btn {% if max_difficulty == 2 %}ds-active-2{% endif %}"
-                  onclick="setDifficulty(2)">
-            🔴 All<br>Levels
-          </button>
+          {% for d in diff_spread %}
+          <div class="diff-seg-btn" style="cursor:default">
+            {{ d.icon }} {{ d.label }}<br>
+            <span style="font-family:'Fredoka One',cursive;font-size:1.15rem">{{ d.count }}</span>
+          </div>
+          {% endfor %}
         </div>
-        <div class="diff-note" id="diffNote">
-          {% if max_difficulty == 0 %}Easy questions only
-          {% elif max_difficulty == 1 %}Questions up through medium difficulty
-          {% else %}Full schedule — easy → medium → hard
-          {% endif %}
+        <div class="diff-note">
+          Students set their own level. Harder levels pay more XP, so a student
+          on Easy is choosing a slower climb — worth a conversation, not a lock.
         </div>
       </div>
 
@@ -438,6 +430,7 @@
           <th>Items</th>
           <th>Quests</th>
           <th>Lang</th>
+          <th>Level</th>
           <th>PIN</th>
           <th>Last Seen</th>
           <th colspan="2"></th>
@@ -468,6 +461,11 @@
             {%- else -%}
               <span style="color:var(--muted)">EN</span>
             {%- endif -%}
+          </td>
+          <td style="font-size:.78rem;font-weight:800">
+            {%- if c.difficulty == 0 %}<span style="color:#4ade80">🟢 Easy</span>
+            {%- elif c.difficulty == 1 %}<span style="color:#fbbf24">🟡 Medium</span>
+            {%- else %}<span style="color:#f87171">🔴 Hard</span>{% endif -%}
           </td>
           <td style="font-family:monospace;font-weight:800;letter-spacing:.12em;color:var(--accent)">{{ c.pin }}</td>
           <td style="color:var(--muted);font-size:.78rem">{{ c.last_played }}</td>
@@ -813,32 +811,8 @@ async function loadHistory() {
 loadHistory();
 
 // ── Difficulty throttle ───────────────────────────────────
-const DIFF_NOTES = [
-  'Easy questions only',
-  'Questions up through medium difficulty',
-  'Full schedule — easy → medium → hard',
-];
 
-async function setDifficulty(level) {
-  if (!unlocked) return;
-  try {
-    const res = await fetch('/teacher/set_difficulty', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ level })
-    });
-    const data = await res.json();
-    if (data.ok) {
-      document.querySelectorAll('.diff-seg-btn').forEach((btn, i) => {
-        btn.classList.remove('ds-active-0', 'ds-active-1', 'ds-active-2');
-        if (i === level) btn.classList.add(`ds-active-${level}`);
-      });
-      document.getElementById('diffNote').textContent = DIFF_NOTES[level];
-    }
-  } catch {
-    alert('Could not save — is the server running?');
-  }
-}
+
 
 // ── Delete a student ──────────────────────────────────────
 async function deleteStudent(name, btn) {

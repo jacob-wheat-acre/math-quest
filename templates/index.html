@@ -368,6 +368,8 @@ const BY_RARITY = {};
 for(const [k,v] of Object.entries(ITEMS))(BY_RARITY[v.rarity]=BY_RARITY[v.rarity]||[]).push(k);
 
 const DIFF_SCHEDULE = [0,0,0,1,1,1,1,2,2,2];
+// Difficulty balance from app.py — see DIFF_XP_MULT there for why these exist.
+const DIFF_BALANCE  = {{ diff_balance|tojson }};
 const DIFF_XP       = [15,22,30];
 const DIFF_LABELS   = ['🟢 Easy','🟡 Medium','🔴 Hard'];
 const DIFF_CLASSES  = ['diff-easy','diff-medium','diff-hard'];
@@ -541,7 +543,7 @@ const ITEM_POWERS = {
 // ═══════════════════════════════════════════
 let character     = {name:'',xp:0,level:1,items:[],rounds_played:0,cosmetics:{}};
 let enabledUnits  = [];   // unit IDs available in this session
-let maxDifficulty = 2;    // 0=easy only, 1=up to medium, 2=all (teacher-controlled)
+let myDifficulty = 2;     // 0=easy only, 1=up to medium, 2=full ramp (student's own choice)
 let session       = {topic:'',streak:0,maxStreak:0,qIndex:0,correct:0,xpEarned:0,newItems:[]};
 let currentQ      = null, answered = false;
 let equippedItem  = null; // {key, idx} staged for next round (not yet consumed); null = none
@@ -719,7 +721,7 @@ async function fetchSettings(){
 }
 async function loadCharacter(name){
   try{ const r=await fetch(`/api/character/${encodeURIComponent(name)}`); return await r.json(); }
-  catch{ return {name,xp:0,level:1,items:[],rounds_played:0,new:true,unit_xp:{},week_xp:0}; }
+  catch{ return {name,xp:0,level:1,items:[],rounds_played:0,new:true,unit_xp:{},week_xp:0,difficulty:2}; }
 }
 async function saveReward(xp,items,unit){
   try{
@@ -827,15 +829,53 @@ function renderCharacterScreen(isNew){
 // ═══════════════════════════════════════════
 // TOPIC SCREEN — dynamic from settings
 // ═══════════════════════════════════════════
+// The student picks how hard their own questions are. Harder levels pay more
+// XP and judge accuracy against what was attempted, so climbing is the better
+// play rather than a penalty — see DIFF_XP_MULT in app.py.
+function renderDiffPicker(grid){
+  const wrap = document.createElement('div');
+  wrap.className = 'diff-pick-wrap';
+  const mult = DIFF_BALANCE.xp_mult, top = DIFF_BALANCE.top_acc;
+  wrap.innerHTML = `
+    <div class="diff-pick-label">${t('diff_title')}</div>
+    <div class="diff-pick">
+      ${[0,1,2].map(d=>`
+        <button class="diff-pick-btn ${d===myDifficulty?'dp-on-'+d:''}" data-diff="${d}">
+          ${t('diff_'+d)}
+          <span class="dp-mult">${mult[d]}× XP</span>
+        </button>`).join('')}
+    </div>
+    <div class="diff-pick-note">${t('diff_note_'+myDifficulty)}
+      ${myDifficulty>0 ? '<br>'+t('diff_fair',{pct:Math.round(top[myDifficulty]*100)}) : ''}</div>`;
+  wrap.querySelectorAll('.diff-pick-btn').forEach(b=>{
+    b.onclick = () => pickDifficulty(parseInt(b.dataset.diff,10));
+  });
+  grid.appendChild(wrap);
+}
+
+async function pickDifficulty(level){
+  if(level===myDifficulty) return;
+  myDifficulty = level;
+  character.difficulty = level;          // optimistic: the picker responds at once
+  await renderTopicScreen();
+  try{
+    await fetch(`/api/character/${encodeURIComponent(character.name)}/difficulty`,{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({difficulty: level})
+    });
+  }catch{ /* keep the local choice; it will save on the next change */ }
+}
+
 async function renderTopicScreen(){
   const settings     = await fetchSettings();
   const mapOverride  = equippedItem?.key === 'treasure_map';
   enabledUnits       = mapOverride
     ? IM_UNITS.map(u => u.id)                              // all units unlocked by the map
     : IM_UNITS.filter(u => settings[u.id] === true).map(u => u.id);
-  maxDifficulty      = settings.max_difficulty ?? 2;
   const grid         = document.getElementById('topicsGrid');
   grid.innerHTML     = '';
+  myDifficulty       = character.difficulty ?? 2;
+  renderDiffPicker(grid);
 
   if(mapOverride){
     const banner = document.createElement('div');
@@ -959,7 +999,7 @@ function loadQ(){
   if(session.qIndex>=10){ finishRound(); return; }
   answered=false;
   document.getElementById('nextBtn').style.display='none';
-  let diff = Math.min(DIFF_SCHEDULE[session.qIndex], maxDifficulty);
+  let diff = Math.min(DIFF_SCHEDULE[session.qIndex], myDifficulty);
   if(powerup.allEasy)                             diff = 0;
   if(powerup.firstEasy && session.qIndex===0)     diff = 0;
   currentQ=genQ(session.topic,diff);
@@ -1164,17 +1204,20 @@ function calcItems(){
   // Bump rarity one tier when streak≥5 or every 5th round (cap at rare naturally)
   function bumped(r){ const t=['common','uncommon','rare']; const i=t.indexOf(r); return t[Math.min(i+1,2)]; }
 
-  // Base rarity from accuracy
+  // Base rarity from accuracy, measured against the level the student chose —
+  // otherwise a strong 8/10 on hard questions loses to a coasted 10/10 on easy.
+  const topAcc = DIFF_BALANCE.top_acc[myDifficulty];
+  const midAcc = DIFF_BALANCE.mid_acc[myDifficulty];
   let base;
-  if      (acc>=1.0) base='rare';
-  else if (acc>=0.7) base='uncommon';
-  else               base='common';
+  if      (acc>=topAcc) base='rare';
+  else if (acc>=midAcc) base='uncommon';
+  else                  base='common';
 
   const r1 = (streakBonus||milestone) ? bumped(base) : base;
   const items=[randItem(r1)];
 
-  // Perfect score earns a second item (one tier below the first)
-  if(acc>=1.0){
+  // A top round for your level earns a second item (one tier below the first)
+  if(acc>=topAcc){
     const r2 = (streakBonus||milestone) ? 'rare' : 'uncommon';
     items.push(randItem(r2));
   }
@@ -1187,9 +1230,14 @@ function calcItems(){
 
 async function finishRound(){
   session.newItems=calcItems();
-  session.xpEarned+=30;
-  if(session.correct===10) session.xpEarned+=100;
-  if(powerup.bonusXp) session.xpEarned+=powerup.bonusXp;
+  session.xpEarned += 30;                                   // finishing bonus
+  // A "top round" is judged against the level you actually chose: 10/10 on easy
+  // only, but 8/10 on the full ramp.
+  if(session.correct/10 >= DIFF_BALANCE.top_acc[myDifficulty]) session.xpEarned += 100;
+  // Harder levels pay more. Flat item bonuses are added afterwards so they are
+  // never multiplied — those items promise an exact number on the label.
+  session.xpEarned = Math.round(session.xpEarned * DIFF_BALANCE.xp_mult[myDifficulty]);
+  if(powerup.bonusXp) session.xpEarned += powerup.bonusXp;
   powerup = {};  // clear effects after round
   session.prevLevel=getLevelInfo(character.xp).level;
   const saved=await saveReward(session.xpEarned,session.newItems,session.topic);
