@@ -524,12 +524,12 @@ const ITEM_POWERS = {
   adventure_pack: {label:'+2 Item Draw',        label_es:'+2 Objetos Extra',          desc:'Draw 2 extra items at round end',                           desc_es:'Obtienes 2 objetos adicionales al final de la ronda'},
   rope:           {label:'Skip Pass',           label_es:'Pase de Salto',             desc:'Skip one question without losing your streak',              desc_es:'Salta una pregunta sin perder tu racha'},
   iron_sword:     {label:'Hard Bonus 2×',       label_es:'Bono Difícil 2×',          desc:'Hard questions give double base XP this round',             desc_es:'Las preguntas difíciles dan el doble de XP esta ronda'},
-  wooden_shield:  {label:'Auto-Shield',         label_es:'Escudo Automático',         desc:'One wrong answer eliminated every question',                desc_es:'Una respuesta incorrecta eliminada cada pregunta'},
-  wizard_hat:     {label:'50/50',               label_es:'50/50',                     desc:'Eliminate 2 wrong answers — one use',                       desc_es:'Elimina 2 respuestas incorrectas — un solo uso'},
-  spell_book:     {label:'Reveal Answer',       label_es:'Revelar Respuesta',         desc:'Highlights the correct answer — one use',                   desc_es:'Resalta la respuesta correcta — un solo uso'},
-  compass:        {label:'All Easy Mode',       label_es:'Modo Todo Fácil',           desc:'Every question this round is Easy',                         desc_es:'Cada pregunta de esta ronda es Fácil'},
+  wooden_shield:  {label:'Auto-Shield',         label_es:'Escudo Automático',         desc:'One wrong answer eliminated every question — those questions pay half XP',                desc_es:'Una respuesta incorrecta eliminada cada pregunta — esas preguntas dan la mitad de XP'},
+  wizard_hat:     {label:'50/50',               label_es:'50/50',                     desc:'Eliminate 2 wrong answers — one use, that question pays half XP',                       desc_es:'Elimina 2 respuestas incorrectas — un uso, esa pregunta da la mitad de XP'},
+  spell_book:     {label:'Reveal Answer',       label_es:'Revelar Respuesta',         desc:'Highlights the correct answer — one use, that question pays half XP',                   desc_es:'Resalta la respuesta correcta — un uso, esa pregunta da la mitad de XP'},
+  compass:        {label:'All Easy Mode',       label_es:'Modo Todo Fácil',           desc:'Every question this round is Easy — the round pays the Easy rate',                         desc_es:'Cada pregunta de esta ronda es Fácil — la ronda paga la tarifa Fácil'},
   magic_wand:     {label:'2× Streak Mult',      label_es:'2× Multiplicador de Racha', desc:'Your streak bonus multiplier is doubled all round',         desc_es:'Tu multiplicador de racha se duplica toda la ronda'},
-  lantern:        {label:'Spotlight',           label_es:'Foco de Luz',               desc:'Dims all wrong answers so the right one shines — one use',  desc_es:'Oscurece las incorrectas para que brille la correcta — un uso'},
+  lantern:        {label:'Spotlight',           label_es:'Foco de Luz',               desc:'Dims all wrong answers so the right one shines — one use, that question pays half XP',  desc_es:'Oscurece las incorrectas para que brille la correcta — un uso, esa pregunta da la mitad de XP'},
   leather_helm:   {label:'Streak Guard',        label_es:'Guardián de Racha',         desc:"Streak can't break this round",                             desc_es:'La racha no puede romperse esta ronda'},
   crystal_orb:    {label:'2× XP',              label_es:'2× XP',                     desc:'Double XP on every question this round',                    desc_es:'Doble XP en cada pregunta esta ronda'},
   silver_crown:   {label:`+${ITEM_XP.silver_crown} Bonus XP`, label_es:`+${ITEM_XP.silver_crown} XP Extra`,  desc:`+${ITEM_XP.silver_crown} XP bonus added at round end`,      desc_es:`+${ITEM_XP.silver_crown} XP de bono al final de la ronda`},
@@ -550,7 +550,7 @@ let character     = {name:'',xp:0,level:1,items:[],rounds_played:0,cosmetics:{}}
 let enabledUnits  = [];   // unit IDs available in this session
 let practiceWeak = [];    // sub-topic ids this student keeps getting wrong
 let myDifficulty = 2;     // 0=easy only, 1=up to medium, 2=full ramp (student's own choice)
-let session       = {topic:'',streak:0,maxStreak:0,qIndex:0,correct:0,xpEarned:0,newItems:[],retry:[]};
+let session       = {topic:'',streak:0,maxStreak:0,qIndex:0,correct:0,xpEarned:0,newItems:[],retry:[],facedDiff:0};
 let currentQ      = null, answered = false;
 let equippedItem  = null; // {key, idx} staged for next round (not yet consumed); null = none
 let powerup       = {};   // active effects during a round
@@ -1007,7 +1007,7 @@ function selectTopic(topic){
     }).catch(()=>{});
   }
   const initStreak = powerup.startStreak || 0;
-  session={topic, streak:initStreak, maxStreak:initStreak, qIndex:0, correct:0, xpEarned:0, newItems:[], retry:[]};
+  session={topic, streak:initStreak, maxStreak:initStreak, qIndex:0, correct:0, xpEarned:0, newItems:[], retry:[], facedDiff:0};
   showScreen('gameScreen');
   updateActivePowerupPill();
   loadQ();
@@ -1039,6 +1039,11 @@ function loadQ(){
     currentQ._retry = false;
   }
   currentQ._diff=diff;
+  currentQ._assisted = !!powerup.autoEliminate;   // help applied before they look
+  // A round is rewarded for the difficulty actually faced, not the level
+  // selected. Compass drops every question to easy, so without this a student
+  // could take the hard multiplier while answering easy questions.
+  session.facedDiff = Math.max(session.facedDiff, diff);
   document.getElementById('qNum').textContent           = session.qIndex+1;
   document.getElementById('qLabel').innerHTML           = t('q_of',{n:`<span id="qNum">${session.qIndex+1}</span>`});
   document.getElementById('qText').innerHTML            = applyVocabBridge(currentQ[lang] || currentQ.en || currentQ.question || '');
@@ -1150,6 +1155,12 @@ function hideWhy(){
   if(box){ box.style.display='none'; box.innerHTML=''; }
 }
 
+// An item that narrows the choices has done part of the thinking, so the
+// question pays less. The item is still worth using — it protects the streak
+// and gets you past something hard — but it cannot be a free full-price answer.
+const ASSIST_XP_FACTOR = 0.5;
+function markAssisted(){ if(currentQ) currentQ._assisted = true; }
+
 // Shared XP/streak/reporting logic called by all three answer handlers
 function resolveAnswer(isRight, diff){
   if(!isRight){
@@ -1169,6 +1180,7 @@ function resolveAnswer(isRight, diff){
     let gain = baseXp * streakMult;
     if(powerup.xpMult)        gain = Math.round(gain * powerup.xpMult);
     if(powerup.xpPerCorrect)  gain += powerup.xpPerCorrect;
+    if(currentQ._assisted)    gain = Math.round(gain * ASSIST_XP_FACTOR);
     session.xpEarned += gain;
     if(streakMult>1){ const el=document.createElement('div'); el.className='mult-badge';
       el.textContent=t('bonus_toast',{mult:streakMult}); document.body.appendChild(el); setTimeout(()=>el.remove(),2200); }
@@ -1263,8 +1275,9 @@ function calcItems(){
 
   // Base rarity from accuracy, measured against the level the student chose —
   // otherwise a strong 8/10 on hard questions loses to a coasted 10/10 on easy.
-  const topAcc = DIFF_BALANCE.top_acc[myDifficulty];
-  const midAcc = DIFF_BALANCE.mid_acc[myDifficulty];
+  const band   = Math.min(session.facedDiff, myDifficulty);
+  const topAcc = DIFF_BALANCE.top_acc[band];
+  const midAcc = DIFF_BALANCE.mid_acc[band];
   let base;
   if      (acc>=topAcc) base='rare';
   else if (acc>=midAcc) base='uncommon';
@@ -1290,10 +1303,11 @@ async function finishRound(){
   session.xpEarned += 30;                                   // finishing bonus
   // A "top round" is judged against the level you actually chose: 10/10 on easy
   // only, but 8/10 on the full ramp.
-  if(session.correct/10 >= DIFF_BALANCE.top_acc[myDifficulty]) session.xpEarned += 100;
+  const facedBand = Math.min(session.facedDiff, myDifficulty);
+  if(session.correct/10 >= DIFF_BALANCE.top_acc[facedBand]) session.xpEarned += 100;
   // Harder levels pay more. Flat item bonuses are added afterwards so they are
   // never multiplied — those items promise an exact number on the label.
-  session.xpEarned = Math.round(session.xpEarned * DIFF_BALANCE.xp_mult[myDifficulty]);
+  session.xpEarned = Math.round(session.xpEarned * DIFF_BALANCE.xp_mult[facedBand]);
   if(powerup.bonusXp) session.xpEarned += powerup.bonusXp;
   powerup = {};  // clear effects after round
   session.prevLevel=getLevelInfo(character.xp).level;
@@ -1582,12 +1596,12 @@ function loadSkillButtons(){
   }
   if(isMC && powerup.revealAvail){
     const b=document.createElement('button'); b.className='skill-btn skill-btn-amber';
-    b.innerHTML=t('btn_reveal'); b.onclick=()=>{ powerup.revealAvail=false; useReveal(); loadSkillButtons(); };
+    b.innerHTML=t('btn_reveal'); b.onclick=()=>{ powerup.revealAvail=false; markAssisted(); useReveal(); loadSkillButtons(); };
     div.appendChild(b);
   }
   if(isMC && powerup.spotlightAvail){
     const b=document.createElement('button'); b.className='skill-btn skill-btn-amber';
-    b.innerHTML=t('btn_spotlight'); b.onclick=()=>{ powerup.spotlightAvail=false; useSpotlight(); loadSkillButtons(); };
+    b.innerHTML=t('btn_spotlight'); b.onclick=()=>{ powerup.spotlightAvail=false; markAssisted(); useSpotlight(); loadSkillButtons(); };
     div.appendChild(b);
   }
 }
@@ -1595,6 +1609,7 @@ function loadSkillButtons(){
 function use50_50(){
   if(!powerup.eliminate2) return;
   powerup.eliminate2=false;
+  markAssisted();
   const wrongBtns=[...document.querySelectorAll('.ans-btn:not([disabled])')].filter(b=>b.dataset.can!==currentQ.answer);
   wrongBtns.sort(()=>Math.random()-.5).slice(0,2).forEach(b=>{ b.disabled=true; b.style.opacity='0.18'; b.style.textDecoration='line-through'; });
   loadSkillButtons();
