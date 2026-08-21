@@ -945,37 +945,92 @@ function u2dMedium(){
              `Si ${qty1} cuadernos cuestan $${qty1*rate}, ¿cuánto cuestan ${qty2} cuadernos?`,
              `$${qty2*rate}`,[`$${qty1*rate+rate}`,`$${qty2*rate+rate}`,`$${qty2+rate}`]);
 }
+
 function u2dHard(){
-  const r1=rand(1,4),r2=rand(1,4),mult=rand(3,6),total=(r1+r2)*mult;
-  return mkB(`Juice to water ratio is ${r1}:${r2}. There are ${total} cups total. How many cups of juice?`,
-             `La razón de jugo a agua es ${r1}:${r2}. Hay ${total} tazas en total. ¿Cuántas son de jugo?`,
-             String(r1*mult),nearWrongs(r1*mult,3,3));
+  return pick([
+    ()=>{ const r1=rand(1,4),r2=rand(1,4),mult=rand(3,6),total=(r1+r2)*mult;
+      return mkB(`Juice to water ratio is ${r1}:${r2}. There are ${total} cups total. How many cups of juice?`,
+                 `La razón de jugo a agua es ${r1}:${r2}. Hay ${total} tazas en total. ¿Cuántas son de jugo?`,
+                 String(r1*mult),nearWrongs(r1*mult,3,3)); },
+    ()=>{ const r1=rand(1,4),r2=rand(1,4),mult=rand(3,6),total=(r1+r2)*mult;
+      return mkB(`Sand to cement ratio is ${r1}:${r2}. A mix uses ${total} buckets in all. How many buckets of cement?`,
+                 `La razón de arena a cemento es ${r1}:${r2}. Una mezcla usa ${total} cubetas en total. ¿Cuántas cubetas de cemento?`,
+                 String(r2*mult),nearWrongs(r2*mult,3,3)); },
+    ()=>{ const r1=rand(2,5),r2=rand(1,r1-1),mult=rand(3,6);
+      return mkB(`Red to blue marbles is ${r1}:${r2}. There are ${r1*mult} red marbles. How many more red than blue?`,
+                 `La razón de canicas rojas a azules es ${r1}:${r2}. Hay ${r1*mult} canicas rojas. ¿Cuántas rojas más que azules?`,
+                 String((r1-r2)*mult),nearWrongs((r1-r2)*mult,3,3)); },
+    ()=>{ const speed=rand(20,60),d=speed*rand(2,5);
+      return mkB(`A train travels ${d} km at ${speed} km per hour. How many hours does the journey take?`,
+                 `Un tren recorre ${d} km a ${speed} km por hora. ¿Cuántas horas dura el viaje?`,
+                 `${d/speed} hours`,nearWrongs(d/speed,3,2).map(v=>`${v} hours`)); },
+  ])();
 }
 
 // ── u2e: Part-Part-Whole Ratios ──────────────────────────────
+
 function u2eEasy(){
-  const p=rand(2,7),w=rand(p+2,p+8);
-  return {en:`The ratio of shaded to total squares is ${p}:${w}. How many squares are NOT shaded?`,
-    es:`La razón de cuadrados sombreados al total es ${p}:${w}. ¿Cuántos cuadrados NO están sombreados?`,
-    answer:String(w-p),choices:shuf([String(w-p),String(p),String(w),String(w-p+1)])};
+  return pick([
+    ()=>{ const p=rand(2,7),w=rand(p+2,p+8);
+      return {en:`The ratio of shaded to total squares is ${p}:${w}. How many squares are NOT shaded?`,
+        es:`La razón de cuadrados sombreados al total es ${p}:${w}. ¿Cuántos cuadrados NO están sombreados?`,
+        answer:String(w-p),choices:shuf(uniq4([String(w-p),String(p),String(w),String(w-p+1)]))}; },
+    ()=>{ const a=rand(2,6),b=rand(2,6);
+      return {en:`A box has ${a} red pens and ${b} blue pens. What is the ratio of red pens to the total?`,
+        es:`Una caja tiene ${a} plumas rojas y ${b} azules. ¿Cuál es la razón de plumas rojas al total?`,
+        answer:`${a}:${a+b}`,choices:shuf(uniq4([`${a}:${a+b}`,`${a}:${b}`,`${b}:${a+b}`,`${a+b}:${a}`]))}; },
+    ()=>{ const a=rand(2,6),b=rand(2,6);
+      return {en:`In a group the ratio of boys to the whole group is ${a}:${a+b}. What is the ratio of boys to girls?`,
+        es:`En un grupo la razón de niños al grupo entero es ${a}:${a+b}. ¿Cuál es la razón de niños a niñas?`,
+        answer:`${a}:${b}`,choices:shuf(uniq4([`${a}:${b}`,`${a}:${a+b}`,`${b}:${a}`,`${a+b}:${b}`]))}; },
+    ()=>{ const part=rand(2,6),mult=rand(2,5),whole=part*mult;
+      return mkB(`${part} out of every ${whole} students walk to school. In a class of ${whole*2}, how many walk?`,
+                 `${part} de cada ${whole} estudiantes caminan a la escuela. En una clase de ${whole*2}, ¿cuántos caminan?`,
+                 String(part*2),nearWrongs(part*2,3,3)); },
+  ])();
 }
+
 function u2eMedium(){
-  const r1=rand(2,5),r2=rand(2,5),total=(r1+r2)*rand(2,4);
-  const partA=r1*(total/(r1+r2));
-  if(Number.isInteger(partA))
-    return mkB(`The ratio of cats to dogs in a shelter is ${r1}:${r2}. There are ${total} animals total. How many are cats?`,
-               `La razón de gatos a perros en un refugio es ${r1}:${r2}. Hay ${total} animales en total. ¿Cuántos son gatos?`,
-               String(partA),nearWrongs(partA,3,3));
-  return u2eEasy();
+  return pick([
+    ()=>{ const r1=rand(2,5),r2=rand(2,5),k=rand(2,4),total=(r1+r2)*k;
+      return mkB(`The ratio of cats to dogs in a shelter is ${r1}:${r2}. There are ${total} animals total. How many are cats?`,
+                 `La razón de gatos a perros en un refugio es ${r1}:${r2}. Hay ${total} animales en total. ¿Cuántos son gatos?`,
+                 String(r1*k),nearWrongs(r1*k,3,3)); },
+    ()=>{ const r1=rand(2,5),r2=rand(2,5),k=rand(2,4),total=(r1+r2)*k;
+      return mkB(`The ratio of apples to pears in a crate is ${r1}:${r2}. There are ${total} pieces of fruit. How many are pears?`,
+                 `La razón de manzanas a peras en una caja es ${r1}:${r2}. Hay ${total} frutas. ¿Cuántas son peras?`,
+                 String(r2*k),nearWrongs(r2*k,3,3)); },
+    ()=>{ const r1=rand(3,6),r2=rand(1,r1-1),k=rand(2,4),total=(r1+r2)*k;
+      return mkB(`Adults to children at a picnic is ${r1}:${r2}, with ${total} people in all. How many more adults than children?`,
+                 `La razón de adultos a niños en un picnic es ${r1}:${r2}, con ${total} personas en total. ¿Cuántos adultos más que niños?`,
+                 String((r1-r2)*k),nearWrongs((r1-r2)*k,3,3)); },
+    ()=>{ const r1=rand(2,5),r2=rand(2,5),k=rand(2,5);
+      return mkB(`A team has ${r1*k} wins and ${r2*k} losses. What is the ratio of wins to losses in simplest form?`,
+                 `Un equipo tiene ${r1*k} victorias y ${r2*k} derrotas. ¿Cuál es la razón de victorias a derrotas en su forma más simple?`,
+                 `${r1/gcd(r1,r2)}:${r2/gcd(r1,r2)}`,
+                 [`${r1*k}:${r2*k}`,`${r2/gcd(r1,r2)}:${r1/gcd(r1,r2)}`,`${r1}:${r2*k}`]); },
+  ])();
 }
+
 function u2eHard(){
-  const a=rand(2,4),b=rand(2,4),c=rand(2,4),total=(a+b+c)*rand(2,3);
-  const eachPart=total/(a+b+c);
-  if(Number.isInteger(eachPart))
-    return mkB(`A bag has coins in a ratio of pennies:nickels:dimes = ${a}:${b}:${c}. There are ${total} coins. How many are nickels?`,
-               `Una bolsa tiene monedas en razón de centavos:níqueles:dimes = ${a}:${b}:${c}. Hay ${total} monedas en total. ¿Cuántos son níqueles?`,
-               String(b*eachPart),nearWrongs(b*eachPart,3,3));
-  return u2eMedium();
+  return pick([
+    ()=>{ const a=rand(2,4),b=rand(2,4),c=rand(2,4),k=rand(2,3),total=(a+b+c)*k;
+      return mkB(`A bag has coins in a ratio pennies:nickels:dimes = ${a}:${b}:${c}. There are ${total} coins. How many are nickels?`,
+                 `Una bolsa tiene monedas en razón centavos:níqueles:dimes = ${a}:${b}:${c}. Hay ${total} monedas. ¿Cuántos son níqueles?`,
+                 String(b*k),nearWrongs(b*k,3,3)); },
+    ()=>{ const a=rand(2,4),b=rand(2,4),c=rand(2,4),k=rand(2,3),total=(a+b+c)*k;
+      return mkB(`Beads are strung red:green:blue = ${a}:${b}:${c}. There are ${total} beads. How many are red?`,
+                 `Las cuentas están ensartadas rojo:verde:azul = ${a}:${b}:${c}. Hay ${total} cuentas. ¿Cuántas son rojas?`,
+                 String(a*k),nearWrongs(a*k,3,3)); },
+    ()=>{ const a=rand(2,4),b=rand(2,4),c=rand(2,4),k=rand(2,3),total=(a+b+c)*k;
+      return mkB(`A recipe mixes oats:nuts:raisins = ${a}:${b}:${c}, making ${total} cups. How many cups are oats and nuts together?`,
+                 `Una receta mezcla avena:nueces:pasas = ${a}:${b}:${c}, haciendo ${total} tazas. ¿Cuántas tazas son de avena y nueces juntas?`,
+                 String((a+b)*k),nearWrongs((a+b)*k,3,4)); },
+    ()=>{ const a=rand(2,5),b=rand(2,5),k=rand(3,6),known=b*k;
+      return mkB(`The ratio of pens to pencils is ${a}:${b}. There are ${known} pencils. How many items are there altogether?`,
+                 `La razón de plumas a lápices es ${a}:${b}. Hay ${known} lápices. ¿Cuántos artículos hay en total?`,
+                 String((a+b)*k),nearWrongs((a+b)*k,3,4)); },
+  ])();
 }
 
 // ── u2z: Let's Put it to Work (u2 mix) ───────────────────────

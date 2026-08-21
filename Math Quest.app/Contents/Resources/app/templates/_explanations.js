@@ -24,6 +24,30 @@ function withWhy(q, en, es){
 // Strategy hints keyed by sub-topic id. Keep them to one or two sentences —
 // they are read in the two seconds after getting something wrong, not studied.
 const STRATEGY = {
+  u2a: {
+    en: 'A ratio compares two amounts. Keep the order the question asks for — "red to blue" is not the same ratio as "blue to red".',
+    es: 'Una razón compara dos cantidades. Mantén el orden que pide la pregunta — "rojo a azul" no es la misma razón que "azul a rojo".'
+  },
+  u2b: {
+    en: 'Equivalent ratios come from multiplying or dividing BOTH numbers by the same amount. Adding the same amount to both does not work.',
+    es: 'Las razones equivalentes se obtienen multiplicando o dividiendo AMBOS números por la misma cantidad. Sumar la misma cantidad a ambos no funciona.'
+  },
+  u2c: {
+    en: 'In a ratio table every row is the same ratio. Find what one row was multiplied by to get another, then use that same multiplier.',
+    es: 'En una tabla de razones cada fila es la misma razón. Halla por cuánto se multiplicó una fila para obtener otra, y usa ese mismo multiplicador.'
+  },
+  u2d: {
+    en: 'Find the value of one unit first — divide to get the rate — then multiply up to the amount the question asks about.',
+    es: 'Halla primero el valor de una unidad — divide para obtener la tasa — luego multiplica hasta la cantidad que pide la pregunta.'
+  },
+  u2e: {
+    en: 'Add the ratio parts to get the number of equal shares, divide the total by that, then multiply by the part you want.',
+    es: 'Suma las partes de la razón para obtener el número de partes iguales, divide el total entre eso, y multiplica por la parte que quieres.'
+  },
+  u2z: {
+    en: 'Decide first whether the question compares part to part or part to whole — that choice changes which numbers you add.',
+    es: 'Decide primero si la pregunta compara parte con parte o parte con el todo — esa elección cambia qué números sumas.'
+  },
   u5a: {
     en: 'Compare decimals place by place, left to right — tenths first, then hundredths. Longer is not bigger: 0.4 is greater than 0.39.',
     es: 'Compara los decimales lugar por lugar, de izquierda a derecha — primero las décimas, luego las centésimas. Más largo no es más grande: 0.4 es mayor que 0.39.'
@@ -50,8 +74,10 @@ const STRATEGY = {
 // Falls back to the sub-topic strategy, then to nothing at all.
 function explanationFor(q, lang){
   if(q && q.why) return lang === 'es' ? (q.why_es || q.why) : q.why;
-  const unit = q && (q._unit || '');
-  const strat = STRATEGY[unit] || STRATEGY[String(unit).replace(/[a-z]$/, 'z')];
+  const unit  = String((q && q._unit) || '');
+  const strat = STRATEGY[unit]                          // exact sub-topic  (u2c)
+             || STRATEGY[unit.replace(/[a-z]$/, 'z')]   // sibling mix      (u2c -> u2z)
+             || STRATEGY[unit + 'z'];                   // parent unit      (u2  -> u2z)
   if(!strat) return '';
   return lang === 'es' ? (strat.es || strat.en) : strat.en;
 }
