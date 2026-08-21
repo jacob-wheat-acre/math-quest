@@ -191,12 +191,33 @@ def this_monday():
     return (today - timedelta(days=today.weekday())).isoformat()
 
 def maybe_reset_week(c):
-    """Lazily rotate week_xp → last_week_xp on the first request after Monday."""
+    """Lazily rotate week_xp → last_week_xp on the first request after Monday.
+
+    Every route that reads week_xp, week_rounds or last_week_xp must call this
+    first, or it will serve the previous week's numbers as though they were this
+    week's.
+    """
     monday = this_monday()
-    row = c.execute("SELECT value FROM settings WHERE key='week_start'").fetchone()
-    if not row or row[0] != monday:
+    row    = c.execute("SELECT value FROM settings WHERE key='week_start'").fetchone()
+    stored = row[0] if row else None
+    if stored == monday:
+        return
+
+    # Whether the stored week is the one that just ended. If more than one week
+    # has elapsed, the immediately preceding week saw no activity at all — any
+    # request would have rotated and moved week_start forward — so "last week"
+    # is genuinely zero, not whatever the last active week happened to score.
+    try:
+        last_monday = (date.fromisoformat(monday) - timedelta(days=7)).isoformat()
+        carry_over  = stored == last_monday
+    except ValueError:
+        carry_over = False
+
+    if carry_over:
         c.execute('UPDATE characters SET last_week_xp = week_xp, week_xp = 0, week_rounds = 0')
-        c.execute("INSERT OR REPLACE INTO settings (key,value) VALUES ('week_start',?)", (monday,))
+    else:
+        c.execute('UPDATE characters SET last_week_xp = 0, week_xp = 0, week_rounds = 0')
+    c.execute("INSERT OR REPLACE INTO settings (key,value) VALUES ('week_start',?)", (monday,))
 
 def char_emoji(cosmetics, xp):
     lv  = min(calc_level(xp), len(LEVEL_EMOJIS) - 1)
@@ -463,6 +484,7 @@ def question_result():
 @app.route('/api/character/<name>')
 def get_character(name):
     with sqlite3.connect(DB) as c:
+        maybe_reset_week(c)     # this route reads week_xp, so it must rotate first
         row = c.execute(
             "SELECT xp, level, items, rounds_played, COALESCE(cosmetics,'{}'), COALESCE(unit_xp,'{}'), COALESCE(week_xp,0), COALESCE(unit_rounds,'{}') FROM characters WHERE name=?", (name,)
         ).fetchone()
