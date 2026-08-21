@@ -613,8 +613,14 @@ def api_guild():
                 WHERE last_week_xp > 0
                 ORDER BY score DESC LIMIT 25
             ''').fetchall()
-        elif view == 'topic' and unit_id in IM_UNIT_META:
-            all_rows = c.execute(
+        elif view == 'topic':
+            # An unknown unit used to fall through to the `else` below, which
+            # silently served the all-time leaderboard dressed up as a topic
+            # ranking — wrong rows, and scores that were total XP rather than
+            # unit XP. u9 ("Putting It All Together") hits this every time: it
+            # is a mixed-review unit, so give_reward never credits unit XP to
+            # it and it can never rank. Answer honestly with an empty board.
+            all_rows = [] if unit_id not in IM_UNIT_META else c.execute(
                 "SELECT name, xp, level, items, rounds_played, COALESCE(unit_xp,'{}'), COALESCE(cosmetics,'{}') FROM characters"
             ).fetchall()
             topic_rows = []

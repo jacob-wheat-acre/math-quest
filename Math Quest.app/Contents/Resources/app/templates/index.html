@@ -4168,7 +4168,10 @@ async function renderGuildList(){
   }
 
   const medals = ['🥇','🥈','🥉'];
-  const topicUnit = IM_UNITS.find(u => u.id === guildUnit);
+  // guildUnit is a parent unit id ('u1'..'u9') from UNIT_GROUPS, not a sub-topic
+  // id ('u1a'). Looking it up in IM_UNITS never matched, so every topic board
+  // fell back to the placeholder icon and the literal word "unit".
+  const topicUnit = UNIT_GROUPS.find(u => u.id === guildUnit);
 
   list.innerHTML = guild.map((g,i) => {
     const info        = getLevelInfo(g.xp);
