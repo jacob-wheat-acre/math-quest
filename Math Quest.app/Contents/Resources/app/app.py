@@ -17,7 +17,9 @@ elif _sys == 'Darwin':
 else:
     _DATA_DIR = os.path.expanduser('~/.local/share/MathQuest')
 os.makedirs(_DATA_DIR, exist_ok=True)
-DB = os.path.join(_DATA_DIR, 'scores.db')
+# MATHQUEST_DB lets a deploy (or a test run) point at a different database
+# without editing the source. Defaults to the user data folder as before.
+DB = os.environ.get('MATHQUEST_DB') or os.path.join(_DATA_DIR, 'scores.db')
 
 # ── Teacher authentication ───────────────────────────────────
 # The dashboard exposes the whole roster, the award/delete buttons, the reset
@@ -981,9 +983,17 @@ def teacher_reset():
         return redirect('/teacher?msg=cleared')
     return redirect('/teacher?msg=wrong')
 
+# ── Startup ───────────────────────────────────────────────────
+# Run at import, not just under __main__. The schema creation, the column
+# migrations and the settings defaults all live in init_db(), so any launcher
+# that imports this module instead of executing it — gunicorn, uwsgi, mod_wsgi,
+# `flask run` — used to serve a database with no tables at all and raise
+# "no such table" on every route. It is idempotent, so running it here and on
+# every restart is safe.
+init_db()
+
 # ── Entry point ───────────────────────────────────────────────
 if __name__ == '__main__':
-    init_db()
     ip = get_ip()
     print(f'\n  ┌────────────────────────────────────────┐')
     print(f'  │  🎮  Math Quest is running!             │')
