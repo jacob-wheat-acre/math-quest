@@ -1,6 +1,7 @@
 import sqlite3, socket, io, base64, os, json, random, re
 from datetime import date, timedelta
-from flask import Flask, render_template, request, jsonify, redirect
+from functools import wraps
+from flask import Flask, render_template, request, jsonify, redirect, session
 
 app  = Flask(__name__)
 app.config['TEMPLATES_AUTO_RELOAD'] = True
@@ -17,6 +18,79 @@ else:
     _DATA_DIR = os.path.expanduser('~/.local/share/MathQuest')
 os.makedirs(_DATA_DIR, exist_ok=True)
 DB = os.path.join(_DATA_DIR, 'scores.db')
+
+# ── Teacher authentication ───────────────────────────────────
+# The dashboard exposes the whole roster, the award/delete buttons, the reset
+# and the students' PINs, so it must not be reachable by anyone who guesses the
+# URL on the school network.
+#
+# This password lives in the source and therefore in git history. It is a gate
+# to keep students out, not a secret — treat it accordingly. To harden it later,
+# read it from an environment variable instead of changing it here.
+TEACHER_PASSWORD = 'math'
+
+# Signing key for the session cookie. Persisted next to the database so that
+# logging in survives a restart of the app; regenerated if it goes missing.
+_SECRET_FILE = os.path.join(_DATA_DIR, 'secret_key')
+
+def _load_secret():
+    try:
+        with open(_SECRET_FILE, 'rb') as f:
+            key = f.read()
+        if len(key) >= 32:
+            return key
+    except OSError:
+        pass
+    key = os.urandom(32)
+    try:
+        with open(_SECRET_FILE, 'wb') as f:
+            f.write(key)
+        os.chmod(_SECRET_FILE, 0o600)
+    except OSError:
+        pass   # fall back to a per-process key; login simply won't persist
+    return key
+
+app.secret_key = _load_secret()
+app.permanent_session_lifetime = timedelta(hours=12)   # one school day
+
+def require_teacher(fn):
+    """Gate a route behind the teacher login.
+
+    Browser navigations get redirected to the login page; anything scripted
+    (POST actions, /api reads) gets a 401 rather than a login page it cannot
+    render.
+    """
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        if session.get('teacher'):
+            return fn(*args, **kwargs)
+        if request.method == 'POST' or request.path.startswith('/api/'):
+            return jsonify({'ok': False, 'error': 'unauthorized'}), 401
+        return redirect('/teacher/login?next=' + request.path)
+    return wrapper
+
+def _safe_next(raw):
+    """Only ever redirect back to a teacher page, never off-site."""
+    nxt = str(raw or '/teacher')
+    return nxt if nxt.startswith('/teacher') and not nxt.startswith('//') else '/teacher'
+
+@app.route('/teacher/login', methods=['GET', 'POST'])
+def teacher_login():
+    nxt = _safe_next(request.values.get('next'))
+    if request.method == 'POST':
+        if request.form.get('password') == TEACHER_PASSWORD:
+            session['teacher'] = True
+            session.permanent  = True
+            return redirect(nxt)
+        return render_template('teacher_login.html', error=True, next=nxt), 401
+    if session.get('teacher'):
+        return redirect(nxt)
+    return render_template('teacher_login.html', error=False, next=nxt)
+
+@app.route('/teacher/logout', methods=['GET', 'POST'])
+def teacher_logout():
+    session.pop('teacher', None)
+    return redirect('/teacher/login')
 
 # ── Item catalog ─────────────────────────────────────────────
 ITEMS = {
@@ -322,6 +396,7 @@ def api_settings():
     return jsonify(result)
 
 @app.route('/teacher/toggle', methods=['POST'])
+@require_teacher
 def teacher_toggle():
     d       = request.get_json(force=True)
     unit_id = str(d.get('unit', ''))
@@ -335,6 +410,7 @@ def teacher_toggle():
     return jsonify({'ok': True})
 
 @app.route('/teacher/set_difficulty', methods=['POST'])
+@require_teacher
 def teacher_set_difficulty():
     d = request.get_json(force=True)
     try:
@@ -573,6 +649,7 @@ def api_guild():
     return jsonify(result)
 
 @app.route('/teacher/award_xp', methods=['POST'])
+@require_teacher
 def teacher_award_xp():
     d      = request.get_json(force=True)
     name   = str(d.get('name', ''))
@@ -600,6 +677,7 @@ def teacher_award_xp():
     return jsonify({'ok': True, 'new_xp': new_xp, 'new_level': new_level})
 
 @app.route('/api/xp_history')
+@require_teacher
 def api_xp_history():
     limit = min(int(request.args.get('limit', 30)), 100)
     with sqlite3.connect(DB) as c:
@@ -717,6 +795,7 @@ def display():
 
 # ── Teacher dashboard ─────────────────────────────────────────
 @app.route('/teacher')
+@require_teacher
 def teacher():
     ip  = get_ip()
     url = f'http://{ip}:{PORT}'
@@ -844,6 +923,7 @@ def teacher():
         needs_attention=needs_attention, spanish_count=spanish_count)
 
 @app.route('/teacher/delete_student', methods=['POST'])
+@require_teacher
 def delete_student():
     d    = request.get_json(force=True)
     name = str(d.get('name', ''))
@@ -857,6 +937,7 @@ def delete_student():
     return jsonify({'ok': True, 'removed': removed})
 
 @app.route('/teacher/reset', methods=['POST'])
+@require_teacher
 def teacher_reset():
     if request.form.get('password') == 'math':
         with sqlite3.connect(DB) as c:
