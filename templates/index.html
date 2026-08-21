@@ -181,6 +181,9 @@
     <button class="gtab active" id="gtab-alltime"  onclick="switchGuild('alltime')" data-i18n="gtab_alltime">🏆 All Time</button>
     <button class="gtab"        id="gtab-weekly"   onclick="switchGuild('weekly')"  data-i18n="gtab_weekly">🗓️ This Week</button>
     <button class="gtab"        id="gtab-improved" onclick="switchGuild('improved')" data-i18n="gtab_improved">📈 Improved</button>
+    <button class="gtab"        id="gtab-streak"   onclick="switchGuild('streak')" data-i18n="gtab_streak">🔥 Best Streak</button>
+    <button class="gtab"        id="gtab-collection" onclick="switchGuild('collection')" data-i18n="gtab_collection">🛍️ Collection</button>
+    <button class="gtab"        id="gtab-mastery"  onclick="switchGuild('mastery')" data-i18n="gtab_mastery">🎓 Units Mastered</button>
     <button class="gtab"        id="gtab-topic"    onclick="switchGuild('topic')"   data-i18n="gtab_topic">📚 By Topic</button>
   </div>
 
@@ -753,7 +756,8 @@ async function saveReward(xp,items,unit){
     const r=await fetch(`/api/character/${encodeURIComponent(character.name)}/reward`,{
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({xp,items,unit,lang,
-                           faced_difficulty:facedDifficulty, correct:session.correct})
+                           faced_difficulty:facedDifficulty, correct:session.correct,
+                           max_streak:session.maxStreak})
     }); return await r.json();
   } catch{ return null; }
 }
@@ -1556,6 +1560,9 @@ async function renderGuildList(){
       weekly:   t('guild_empty_weekly'),
       improved: t('guild_empty_improved'),
       topic:    t('guild_empty_topic'),
+      streak:   t('guild_empty_streak'),
+      collection: t('guild_empty_collection'),
+      mastery:  t('guild_empty_mastery'),
     };
     list.innerHTML = `<div class="guild-empty">${msgs[guildView]||'No data yet.'}</div>`;
     return;
@@ -1578,6 +1585,12 @@ async function renderGuildList(){
       meta = `<div class="guild-meta">${t('guild_meta_weekly',{score:g.score})}</div>`;
     else if(guildView === 'improved')
       meta = `<div class="guild-meta">${t('guild_meta_improved',{score:g.score})}</div>`;
+    else if(guildView === 'streak')
+      meta = `<div class="guild-meta">${t('guild_meta_streak',{score:g.score})}</div>`;
+    else if(guildView === 'collection')
+      meta = `<div class="guild-meta">${t('guild_meta_collection',{score:g.score})}</div>`;
+    else if(guildView === 'mastery')
+      meta = `<div class="guild-meta">${t('guild_meta_mastery',{score:g.score})}</div>`;
     else if(guildView === 'topic')
       meta = `<div class="guild-meta">${escHtml(t('guild_meta_topic',{icon:topicUnit?.icon||'📚',score:g.score,name:topicName}))}</div>`;
     else
@@ -1591,6 +1604,7 @@ async function renderGuildList(){
           <div class="guild-title">${escHtml(levelTitle(info))}</div>
           ${meta}
         </div>
+        ${g.rarest_skin?`<div class="guild-skin rar-${g.rarest_skin.rarity}" title="${escHtml(lang==='es'?(g.rarest_skin.name_es||g.rarest_skin.name):g.rarest_skin.name)}">${g.rarest_skin.emoji||''}</div>`:''}
         ${g.rarest?`<div class="guild-rarest" title="${escHtml(g.rarest.name)}">${g.rarest.emoji}</div>`:''}
       </div>`;
   }).join('');

@@ -166,7 +166,7 @@
 
     <!-- Left: Leaderboard -->
     <section class="dsp-lb">
-      <div class="dsp-section-hdr">🏆 Top 15 — Weekly XP</div>
+      <div class="dsp-section-hdr">🏆 Top Scorers This Week</div>
       <div class="lb-list">
         {% for p in leaderboard %}
         <div class="lb-row {% if p.rank <= 3 %}top3{% endif %}">
@@ -184,6 +184,23 @@
         </div>
         {% else %}
         <div class="empty-msg" style="padding:32px 0">No quests played yet this week</div>
+        {% endfor %}
+      </div>
+
+      <div class="dsp-section-hdr" style="margin-top:18px;color:#4ade80">🚀 Biggest Jumps This Week</div>
+      <div class="lb-list">
+        {% for j in jumps %}
+        <div class="lb-row {% if j.rank <= 3 %}top3{% endif %}">
+          <div class="lb-rank">{{ j.medal }}</div>
+          <div class="lb-emoji">{{ j.emoji }}</div>
+          <div class="lb-name">{{ j.name }}</div>
+          <div class="lb-title" style="color:#4ade80">improved</div>
+          <div class="lb-xp-wrap">
+            <div class="lb-xp-num" style="color:#4ade80">+{{ '{:,}'.format(j.gain) }} XP</div>
+          </div>
+        </div>
+        {% else %}
+        <div class="empty-msg" style="padding:20px 0">Improvement shows from a student's second week</div>
         {% endfor %}
       </div>
     </section>

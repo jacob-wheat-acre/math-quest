@@ -678,6 +678,7 @@ def init_db():
             'ALTER TABLE characters ADD COLUMN difficulty    INTEGER DEFAULT 2',
             'ALTER TABLE characters ADD COLUMN coins         INTEGER DEFAULT 0',
             "ALTER TABLE characters ADD COLUMN owned_skins   TEXT DEFAULT '[]'",
+            'ALTER TABLE characters ADD COLUMN best_streak   INTEGER DEFAULT 0',
         ]:
             try:
                 c.execute(col_sql)
@@ -1136,6 +1137,10 @@ def give_reward(name):
     except (TypeError, ValueError):
         faced, correct = 0, 0
     coins_earned = coins_for_round(faced, correct)
+    try:
+        round_streak = max(0, min(10, int(d.get('max_streak', 0))))
+    except (TypeError, ValueError):
+        round_streak = 0
 
     # Map sub-topic ID (e.g. 'u1a') to parent unit ID (e.g. 'u1') for XP credit
     credit_unit = parent_unit(unit_id)
@@ -1145,18 +1150,18 @@ def give_reward(name):
         row = c.execute(
             'SELECT xp, items, rounds_played, COALESCE(week_xp,0), COALESCE(unit_xp,"{}"), '
             'COALESCE(rounds_en,0), COALESCE(rounds_es,0), COALESCE(unit_rounds,"{}"), '
-            'COALESCE(week_rounds,0), COALESCE(coins,0) FROM characters WHERE name=?',
+            'COALESCE(week_rounds,0), COALESCE(coins,0), COALESCE(best_streak,0) FROM characters WHERE name=?',
             (name,)
         ).fetchone()
         if row:
             old_xp, items_json, old_rounds, old_week_xp, unit_xp_json, \
-                old_rounds_en, old_rounds_es, unit_rounds_json, old_week_rounds, old_coins = row
+                old_rounds_en, old_rounds_es, unit_rounds_json, old_week_rounds, old_coins, old_streak = row
             old_items   = json.loads(items_json or '[]')
             unit_xp     = json.loads(unit_xp_json or '{}')
             unit_rounds = json.loads(unit_rounds_json or '{}')
         else:
             old_xp, old_items, old_rounds, old_week_xp, unit_xp = 0, [], 0, 0, {}
-            old_rounds_en, old_rounds_es, unit_rounds, old_week_rounds, old_coins = 0, 0, {}, 0, 0
+            old_rounds_en, old_rounds_es, unit_rounds, old_week_rounds, old_coins, old_streak = 0, 0, {}, 0, 0, 0
 
         old_level      = calc_level(old_xp)
         total_xp       = old_xp + xp_earned
@@ -1166,6 +1171,7 @@ def give_reward(name):
         new_week_xp    = old_week_xp + xp_earned
         new_week_rounds = old_week_rounds + 1
         new_coins       = old_coins + coins_earned
+        new_streak      = max(old_streak, round_streak)
         new_rounds_en  = old_rounds_en + (1 if lang == 'en' else 0)
         new_rounds_es  = old_rounds_es + (1 if lang == 'es' else 0)
 
@@ -1175,18 +1181,19 @@ def give_reward(name):
 
         c.execute('''
             INSERT INTO characters (name, xp, level, items, rounds_played, week_xp, unit_xp,
-                                    rounds_en, rounds_es, unit_rounds, week_rounds, coins, last_played)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
+                                    rounds_en, rounds_es, unit_rounds, week_rounds, coins,
+                                    best_streak, last_played)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
             ON CONFLICT(name) DO UPDATE SET
                 xp=excluded.xp, level=excluded.level, items=excluded.items,
                 rounds_played=excluded.rounds_played, week_xp=excluded.week_xp,
                 unit_xp=excluded.unit_xp, rounds_en=excluded.rounds_en,
                 rounds_es=excluded.rounds_es, unit_rounds=excluded.unit_rounds,
                 week_rounds=excluded.week_rounds, coins=excluded.coins,
-                last_played=CURRENT_TIMESTAMP
+                best_streak=excluded.best_streak, last_played=CURRENT_TIMESTAMP
         ''', (name, total_xp, new_level, json.dumps(all_items), new_rounds,
               new_week_xp, json.dumps(unit_xp), new_rounds_en, new_rounds_es,
-              json.dumps(unit_rounds), new_week_rounds, new_coins))
+              json.dumps(unit_rounds), new_week_rounds, new_coins, new_streak))
 
         # Log events for the display board
         if old_rounds == 0:
@@ -1202,6 +1209,36 @@ def give_reward(name):
     return jsonify({'xp': total_xp, 'level': new_level, 'items': all_items,
                     'unit_xp': unit_xp, 'unit_rounds': unit_rounds,
                     'coins': new_coins, 'coins_earned': coins_earned})
+
+# A collection is scored by what is in it, not just how much — so a student with
+# three legendaries outranks one with ten commons. That makes the collection
+# itself something to compete on, which is the point of letting kids choose.
+RARITY_POINTS = {'common': 1, 'uncommon': 3, 'rare': 6, 'legendary': 12}
+SKIN_POINTS   = {k['id']: RARITY_POINTS[k['rarity']] for k in SKINS}
+# XP in a single unit that counts as having got on top of it.
+MASTERY_XP    = 2000
+
+FREE_IDS = {i for ids in FREE_SKINS.values() for i in ids}
+
+def collection_score(owned_json):
+    """(bought count, rarity points).
+
+    The board ranks on COUNT, deliberately. Ranking on rarity would just be the
+    XP board again — the students with the most XP earn the most coins and buy
+    the dearest skins. Breadth rewards a different habit, so a student who will
+    never top XP can top this. Rarity still shows as a badge.
+    """
+    owned = set(json.loads(owned_json or '[]')) - FREE_IDS
+    return len(owned), sum(SKIN_POINTS.get(i, 0) for i in owned)
+
+def rarest_skin(owned_json):
+    owned = [i for i in json.loads(owned_json or '[]') if i in SKIN_POINTS and i not in FREE_IDS]
+    if not owned:
+        return None
+    best = max(owned, key=lambda i: SKIN_POINTS[i])
+    sk   = next((k for k in SKINS if k['id'] == best), None)
+    return {'id': best, 'emoji': sk['emoji'], 'name': sk['name'],
+            'name_es': sk['name_es'], 'rarity': sk['rarity']} if sk else None
 
 @app.route('/api/guild')
 def api_guild():
@@ -1242,6 +1279,35 @@ def api_guild():
                 if u_xp > 0:
                     topic_rows.append(r[:5] + (u_xp, r[6]))
             rows = sorted(topic_rows, key=lambda x: x[5], reverse=True)[:25]
+        elif view == 'streak':
+            rows = c.execute('''
+                SELECT name, xp, level, items, rounds_played,
+                       COALESCE(best_streak,0) AS score, COALESCE(cosmetics,'{}')
+                FROM characters WHERE COALESCE(best_streak,0) > 0
+                ORDER BY score DESC LIMIT 25
+            ''').fetchall()
+        elif view == 'collection':
+            all_rows = c.execute(
+                "SELECT name, xp, level, items, rounds_played, COALESCE(owned_skins,'[]'), "
+                "COALESCE(cosmetics,'{}') FROM characters"
+            ).fetchall()
+            scored = []
+            for r in all_rows:
+                count, _ = collection_score(r[5])
+                if count > 0:
+                    scored.append(r[:5] + (count, r[6]))
+            rows = sorted(scored, key=lambda x: x[5], reverse=True)[:25]
+        elif view == 'mastery':
+            all_rows = c.execute(
+                "SELECT name, xp, level, items, rounds_played, COALESCE(unit_xp,'{}'), "
+                "COALESCE(cosmetics,'{}') FROM characters"
+            ).fetchall()
+            scored = []
+            for r in all_rows:
+                mastered = sum(1 for v in json.loads(r[5] or '{}').values() if v >= MASTERY_XP)
+                if mastered > 0:
+                    scored.append(r[:5] + (mastered, r[6]))
+            rows = sorted(scored, key=lambda x: x[5], reverse=True)[:25]
         else:  # alltime
             rows = c.execute('''
                 SELECT name, xp, level, items, rounds_played, xp AS score,
@@ -1250,6 +1316,9 @@ def api_guild():
             ''').fetchall()
 
     rarity_rank = {'legendary': 3, 'rare': 2, 'uncommon': 1, 'common': 0}
+    with sqlite3.connect(DB) as c:
+        skins_by_name = dict(c.execute(
+            "SELECT name, COALESCE(owned_skins,'[]') FROM characters").fetchall())
     result = []
     for r in rows:
         items     = json.loads(r[3] or '[]')
@@ -1263,7 +1332,9 @@ def api_guild():
             'score': r[5],
             'cosmetics': cosmetics,
             'rarest': ({'key': rarest_key, **ITEMS[rarest_key]}
-                       if rarest_key and rarest_key in ITEMS else None)
+                       if rarest_key and rarest_key in ITEMS else None),
+            'skin_count':  collection_score(skins_by_name.get(r[0], '[]'))[0],
+            'rarest_skin': rarest_skin(skins_by_name.get(r[0], '[]')),
         })
     return jsonify(result)
 
@@ -1312,11 +1383,24 @@ def display():
         maybe_reset_week(c)
         monday = this_monday()
 
-        # Top 15 weekly leaderboard
+        # Top scorers this week
         lb_rows = c.execute('''
             SELECT name, xp, week_xp, COALESCE(week_rounds,0), COALESCE(cosmetics,'{}')
             FROM characters WHERE week_xp > 0
-            ORDER BY week_xp DESC LIMIT 15
+            ORDER BY week_xp DESC LIMIT 8
+        ''').fetchall()
+
+        # Biggest jumps — improvement on last week. A separate board so the wall
+        # is not the same eight names every week; in a class of thirty a single
+        # top-15 leaves half the room never appearing. last_week_xp > 0 excludes
+        # students with no baseline, who would otherwise show a huge false gain.
+        jump_rows = c.execute('''
+            SELECT name, xp, COALESCE(week_xp,0) - COALESCE(last_week_xp,0) AS gain,
+                   COALESCE(cosmetics,'{}')
+            FROM characters
+            WHERE COALESCE(last_week_xp,0) > 0
+              AND COALESCE(week_xp,0) - COALESCE(last_week_xp,0) > 0
+            ORDER BY gain DESC LIMIT 7
         ''').fetchall()
 
         # Class stats
@@ -1377,6 +1461,10 @@ def display():
             'next_title': next_title,
         })
 
+    jumps = [{'rank': i + 1, 'medal': medals[i] if i < 3 else str(i + 1),
+              'name': n, 'emoji': char_emoji(json.loads(cj or '{}'), 0), 'gain': g}
+             for i, (n, _x, g, cj) in enumerate(jump_rows)]
+
     stats = {
         'total':        s[0] or 0,
         'active':       s[1] or 0,
@@ -1409,7 +1497,7 @@ def display():
     now = datetime.now().strftime('%-I:%M %p')
 
     return render_template('display.html',
-        leaderboard=leaderboard, stats=stats, events=events,
+        leaderboard=leaderboard, jumps=jumps, stats=stats, events=events,
         units=units, hot=hot, now=now, refresh=45)
 
 # ── Teacher dashboard ─────────────────────────────────────────
