@@ -212,9 +212,23 @@ function u3Medium(){
     answer:`${p}%`,choices:shuf([`${p}%`,`${p+10}%`,`${p>10?p-10:p+20}%`,`${Math.min(p*2,100)}%`])};
 }
 function u3Hard(){
-  const p=pick([10,20,25,50]),whole=rand(2,10)*10,part=p/100*whole;
-  return mkB(`${part} is ${p}% of what number?`,`${part} es el ${p}% de qué número?`,
-             String(whole),nearWrongs(whole,3,5));
+  return pick([
+    ()=>{ const p=pick([10,20,25,50]),whole=rand(2,10)*10,part=p/100*whole;
+      return mkB(`${part} is ${p}% of what number?`,`${part} es el ${p}% de qué número?`,
+                 String(whole),nearWrongs(whole,3,5)); },
+    ()=>{ const p=pick([10,20,25,50,75]),whole=rand(2,10)*4,part=p/100*whole;
+      if(!Number.isInteger(part)) return u3dEasy();
+      return mkB(`What percent of ${whole} is ${part}?`,`¿Qué porcentaje de ${whole} es ${part}?`,
+                 `${p}%`,[`${p+10}%`,`${p-5}%`,`${Math.round(part)}%`]); },
+    ()=>{ const p=pick([10,20,25,50]),base=rand(2,10)*20,part=p/100*base,total=base+part;
+      return mkB(`A $${base} jacket goes up by ${p}%. What is the new price?`,
+                 `Una chaqueta de $${base} sube un ${p}%. ¿Cuál es el nuevo precio?`,
+                 `$${total}`,[`$${base}`,`$${part}`,`$${base-part}`]); },
+    ()=>{ const p=pick([10,20,25,50]),base=rand(2,10)*20,part=p/100*base;
+      return mkB(`A $${base} game is discounted by ${p}%. What do you pay?`,
+                 `Un juego de $${base} tiene un descuento del ${p}%. ¿Cuánto pagas?`,
+                 `$${base-part}`,[`$${part}`,`$${base+part}`,`$${base}`]); },
+  ])();
 }
 
 // ── Unit 4: Dividing Fractions ───────────────────────────────
@@ -1175,10 +1189,26 @@ function u3cHard(){
 }
 
 // ── u3d: Percentages ─────────────────────────────────────────
+
 function u3dEasy(){
-  const p=pick([10,20,25,50]),base=rand(2,10)*10;
-  return mkB(`What is ${p}% of ${base}?`,`¿Cuánto es el ${p}% de ${base}?`,
-             String(p/100*base),[String(base+p),String(p/100*base+5),String(p/100*base*2)]);
+  return pick([
+    ()=>{ const p=pick([10,20,25,50]),base=rand(2,10)*10;
+      return mkB(`What is ${p}% of ${base}?`,`¿Cuánto es el ${p}% de ${base}?`,
+                 String(p/100*base),[String(base+p),String(p/100*base+5),String(p/100*base*2)]); },
+    ()=>{ const p=pick([10,25,50]),base=rand(2,10)*4;
+      const frac={10:'1/10',25:'1/4',50:'1/2'}[p];
+      const [choices,choices_es]=shufParallel(
+        [frac,'1/3','2/3','1/5'],[frac,'1/3','2/3','1/5']);
+      return {en:`${p}% is the same as which fraction?`,es:`${p}% es igual a qué fracción?`,
+        answer:frac,choices,choices_es}; },
+    ()=>{ const p=pick([10,20,50]),base=rand(2,9)*10,part=p/100*base;
+      return mkB(`${part} out of ${base} students walk to school. What percent is that?`,
+                 `${part} de ${base} estudiantes caminan a la escuela. ¿Qué porcentaje es?`,
+                 `${p}%`,[`${p*2}%`,`${p+5}%`,`${part}%`]); },
+    ()=>{ const base=rand(2,10)*10;
+      return mkB(`What is 100% of ${base}?`,`¿Cuánto es el 100% de ${base}?`,
+                 String(base),[String(base*2),String(base/2),'100']); },
+  ])();
 }
 function u3dMedium(){
   if(rand(0,1)===0){
@@ -1191,9 +1221,23 @@ function u3dMedium(){
              String(p/100*base),[String(base-p/10),String(Math.round(p/100*base)+2),String(p/100*base+p/10)]);
 }
 function u3dHard(){
-  const p=pick([10,20,25,50]),whole=rand(2,10)*10,part=p/100*whole;
-  return mkB(`${part} is ${p}% of what number?`,`${part} es el ${p}% de qué número?`,
-             String(whole),nearWrongs(whole,3,5));
+  return pick([
+    ()=>{ const p=pick([10,20,25,50]),whole=rand(2,10)*10,part=p/100*whole;
+      return mkB(`${part} is ${p}% of what number?`,`${part} es el ${p}% de qué número?`,
+                 String(whole),nearWrongs(whole,3,5)); },
+    ()=>{ const p=pick([10,20,25,50,75]),whole=rand(2,10)*4,part=p/100*whole;
+      if(!Number.isInteger(part)) return u3dEasy();
+      return mkB(`What percent of ${whole} is ${part}?`,`¿Qué porcentaje de ${whole} es ${part}?`,
+                 `${p}%`,[`${p+10}%`,`${p-5}%`,`${Math.round(part)}%`]); },
+    ()=>{ const p=pick([10,20,25,50]),base=rand(2,10)*20,part=p/100*base,total=base+part;
+      return mkB(`A $${base} jacket goes up by ${p}%. What is the new price?`,
+                 `Una chaqueta de $${base} sube un ${p}%. ¿Cuál es el nuevo precio?`,
+                 `$${total}`,[`$${base}`,`$${part}`,`$${base-part}`]); },
+    ()=>{ const p=pick([10,20,25,50]),base=rand(2,10)*20,part=p/100*base;
+      return mkB(`A $${base} game is discounted by ${p}%. What do you pay?`,
+                 `Un juego de $${base} tiene un descuento del ${p}%. ¿Cuánto pagas?`,
+                 `$${base-part}`,[`$${part}`,`$${base+part}`,`$${base}`]); },
+  ])();
 }
 
 // ── u3z: Let's Put it to Work (u3 mix) ───────────────────────
@@ -1810,17 +1854,47 @@ function u6dEasy(){
     `Tabla: x → y  |  ${xVals.map((x,i)=>i===miss?`${x}→?`:`${x}→${yVals[i]}`).join('  |  ')}. ¿Cuál es la y que falta?`,
     String(yVals[miss]),nearWrongs(yVals[miss],3,3));
 }
+
 function u6dMedium(){
-  const m=rand(2,6),pairs=[[1,m],[2,m*2],[3,m*3],[5,m*5]];
-  return {en:`A table shows: (${pairs[0][0]},${pairs[0][1]}), (${pairs[1][0]},${pairs[1][1]}), (${pairs[2][0]},${pairs[2][1]}). Which equation describes the pattern?`,
-    es:`Una tabla muestra: (${pairs[0][0]},${pairs[0][1]}), (${pairs[1][0]},${pairs[1][1]}), (${pairs[2][0]},${pairs[2][1]}). ¿Cuál ecuación describe el patrón?`,
-    answer:`y = ${m}x`,choices:shuf([`y = ${m}x`,`y = x + ${m}`,`y = ${m+1}x`,`y = ${m}x + 1`])};
+  return pick([
+    ()=>{ const m=rand(2,6);
+      return {en:`A table shows: (1,${m}), (2,${m*2}), (3,${m*3}). Which equation describes the pattern?`,
+        es:`Una tabla muestra: (1,${m}), (2,${m*2}), (3,${m*3}). ¿Cuál ecuación describe el patrón?`,
+        answer:`y = ${m}x`,choices:shuf(uniq4([`y = ${m}x`,`y = x + ${m}`,`y = ${m+1}x`,`y = ${m}x + 1`]))}; },
+    ()=>{ const m=rand(2,6),x=rand(4,9);
+      return mkB(`In the pattern y = ${m}x, what is y when x = ${x}?`,
+                 `En el patrón y = ${m}x, ¿cuánto vale y cuando x = ${x}?`,
+                 String(m*x),nearWrongs(m*x,3,3)); },
+    ()=>{ const m=rand(2,6),y=m*rand(3,8);
+      return mkB(`In the pattern y = ${m}x, what is x when y = ${y}?`,
+                 `En el patrón y = ${m}x, ¿cuánto vale x cuando y = ${y}?`,
+                 String(y/m),nearWrongs(y/m,3,2)); },
+    ()=>{ const m=rand(2,6),n=rand(3,7);
+      return mkB(`A recipe uses ${m} cups of water for every 1 cup of rice. Which equation links water (y) to rice (x)?`,
+                 `Una receta usa ${m} tazas de agua por cada 1 taza de arroz. ¿Qué ecuación relaciona el agua (y) con el arroz (x)?`,
+                 `y = ${m}x`,[`x = ${m}y`,`y = x + ${m}`,`y = ${m} + x`]); },
+  ])();
 }
+
 function u6dHard(){
-  const m=rand(2,5),b=rand(1,5),pairs=[[1,m+b],[2,2*m+b],[4,4*m+b]];
-  return {en:`A table shows: (1,${pairs[0][1]}), (2,${pairs[1][1]}), (4,${pairs[2][1]}). Which equation fits?`,
-    es:`Una tabla muestra: (1,${pairs[0][1]}), (2,${pairs[1][1]}), (4,${pairs[2][1]}). ¿Cuál ecuación encaja?`,
-    answer:`y = ${m}x + ${b}`,choices:shuf([`y = ${m}x + ${b}`,`y = ${m+1}x + ${b}`,`y = ${m}x − ${b}`,`y = ${b}x + ${m}`])};
+  return pick([
+    ()=>{ const m=rand(2,5),b=rand(1,5);
+      return {en:`A table shows: (1,${m+b}), (2,${2*m+b}), (4,${4*m+b}). Which equation fits?`,
+        es:`Una tabla muestra: (1,${m+b}), (2,${2*m+b}), (4,${4*m+b}). ¿Cuál ecuación encaja?`,
+        answer:`y = ${m}x + ${b}`,choices:shuf(uniq4([`y = ${m}x + ${b}`,`y = ${m+1}x + ${b}`,`y = ${m}x − ${b}`,`y = ${b}x + ${m}`]))}; },
+    ()=>{ const m=rand(2,5),b=rand(1,6),x=rand(4,9);
+      return mkB(`In y = ${m}x + ${b}, what is y when x = ${x}?`,
+                 `En y = ${m}x + ${b}, ¿cuánto vale y cuando x = ${x}?`,
+                 String(m*x+b),nearWrongs(m*x+b,3,4)); },
+    ()=>{ const m=rand(2,5),b=rand(1,6),x=rand(3,8),y=m*x+b;
+      return mkB(`In y = ${m}x + ${b}, what is x when y = ${y}?`,
+                 `En y = ${m}x + ${b}, ¿cuánto vale x cuando y = ${y}?`,
+                 String(x),nearWrongs(x,3,2)); },
+    ()=>{ const fee=rand(3,9),per=rand(2,6),n=rand(3,7);
+      return mkB(`A club charges a $${fee} joining fee plus $${per} per week. What is the cost after ${n} weeks?`,
+                 `Un club cobra $${fee} de inscripción más $${per} por semana. ¿Cuál es el costo después de ${n} semanas?`,
+                 `$${fee+per*n}`,[`$${per*n}`,`$${fee+per}`,`$${(fee+per)*n}`]); },
+  ])();
 }
 
 // ── u7a: Negative Numbers & Absolute Value ───────────────────
@@ -1917,16 +1991,34 @@ function u7bHard(){
 }
 
 // ── u7c: The Coordinate Plane ────────────────────────────────
+
 function u7cEasy(){
-  const signs=[[1,1,'Quadrant I'],[-1,1,'Quadrant II'],[-1,-1,'Quadrant III'],[1,-1,'Quadrant IV']];
-  const [sx,sy,quad]=pick(signs);
-  const x=sx*rand(1,8),y=sy*rand(1,8);
-  const [choices,choices_es]=shufParallel(
-    ['Quadrant I','Quadrant II','Quadrant III','Quadrant IV'],
-    ['Cuadrante I','Cuadrante II','Cuadrante III','Cuadrante IV']);
-  return {en:`The point (${x}, ${y}) is in which quadrant?`,
-    es:`El punto (${x}, ${y}) está en qué cuadrante?`,
-    answer:quad,choices,choices_es};
+  const QUADS=[[1,1,'Quadrant I'],[-1,1,'Quadrant II'],[-1,-1,'Quadrant III'],[1,-1,'Quadrant IV']];
+  return pick([
+    ()=>{ const [sx,sy,quad]=pick(QUADS),x=sx*rand(1,8),y=sy*rand(1,8);
+      const [choices,choices_es]=shufParallel(
+        ['Quadrant I','Quadrant II','Quadrant III','Quadrant IV'],
+        ['Cuadrante I','Cuadrante II','Cuadrante III','Cuadrante IV']);
+      return {en:`The point (${x}, ${y}) is in which quadrant?`,
+        es:`El punto (${x}, ${y}) está en qué cuadrante?`,
+        answer:quad,choices,choices_es}; },
+    ()=>{ const [sx,sy,quad]=pick(QUADS),x=sx*rand(1,8),y=sy*rand(1,8);
+      const [choices,choices_es]=shufParallel(
+        [`(${x}, ${y})`,`(${-x}, ${y})`,`(${x}, ${-y})`,`(${-x}, ${-y})`],
+        [`(${x}, ${y})`,`(${-x}, ${y})`,`(${x}, ${-y})`,`(${-x}, ${-y})`]);
+      return {en:`Which point lies in ${quad}?`,es:`¿Qué punto está en el ${quad.replace('Quadrant','Cuadrante')}?`,
+        answer:`(${x}, ${y})`,choices,choices_es}; },
+    ()=>{ const x=rand(1,8)*pick([1,-1]),y=rand(1,8)*pick([1,-1]);
+      return mkB(`What is the reflection of (${x}, ${y}) across the x-axis?`,
+                 `¿Cuál es el reflejo de (${x}, ${y}) sobre el eje x?`,
+                 `(${x}, ${-y})`,[`(${-x}, ${y})`,`(${-x}, ${-y})`,`(${y}, ${x})`]); },
+    ()=>{ const v=rand(1,8)*pick([1,-1]);
+      const [choices,choices_es]=shufParallel(
+        ['On the x-axis','On the y-axis','Quadrant I','Quadrant III'],
+        ['En el eje x','En el eje y','Cuadrante I','Cuadrante III']);
+      return {en:`Where is the point (${v}, 0)?`,es:`¿Dónde está el punto (${v}, 0)?`,
+        answer:'On the x-axis',choices,choices_es}; },
+  ])();
 }
 function u7cMedium(){
   if(rand(0,1)===0){
@@ -2051,38 +2143,100 @@ function u8aHard(){
 }
 
 // ── u8b: Dot Plots & Histograms ──────────────────────────────
+
 function u8bEasy(){
-  const mode=pick([2,3,4,5]);
-  // Distinct non-mode values keep the mode unique. The old version filtered the
-  // extras against the mode (which could drop both) and derived distractors from
-  // sorted positions — the middle of five values IS the mode, so the answer was
-  // always duplicated as a distractor.
-  const rest=shuf([2,3,4,5,6,7].filter(v=>v!==mode));
-  const sorted=[mode,mode,mode,rest[0],rest[1]].sort((a,b)=>a-b);
-  return mkB(`A dot plot shows these values: ${sorted.join(', ')}. What is the mode?`,
-    `Un diagrama de puntos muestra estos valores: ${sorted.join(', ')}. ¿Cuál es la moda?`,
-    String(mode),[String(rest[0]),String(rest[1]),String(rest[2])]);
+  return pick([
+    ()=>{ const mode=pick([2,3,4,5]);
+      // Distinct non-mode values keep the mode unique.
+      const rest=shuf([2,3,4,5,6,7].filter(v=>v!==mode));
+      const sorted=[mode,mode,mode,rest[0],rest[1]].sort((a,b)=>a-b);
+      return mkB(`A dot plot shows these values: ${sorted.join(', ')}. What is the mode?`,
+        `Un diagrama de puntos muestra estos valores: ${sorted.join(', ')}. ¿Cuál es la moda?`,
+        String(mode),[String(rest[0]),String(rest[1]),String(rest[2])]); },
+    ()=>{ const vals=shuf([rand(1,4),rand(5,8),rand(9,12),rand(13,16),rand(17,20)]);
+      const sorted=[...vals].sort((a,b)=>a-b);
+      return mkB(`A dot plot shows: ${sorted.join(', ')}. What is the range?`,
+        `Un diagrama de puntos muestra: ${sorted.join(', ')}. ¿Cuál es el rango?`,
+        String(sorted[4]-sorted[0]),[String(sorted[4]),String(sorted[0]),String(sorted[4]+sorted[0])]); },
+    ()=>{ const base=rand(2,6),vals=[base,base+1,base+2,base+3,base+4];
+      const median=vals[2];
+      return mkB(`A dot plot shows: ${vals.join(', ')}. What is the median?`,
+        `Un diagrama de puntos muestra: ${vals.join(', ')}. ¿Cuál es la mediana?`,
+        String(median),[String(vals[0]),String(vals[4]),String(median+1)]); },
+    ()=>{ const n=rand(4,9),counts=[rand(1,4),rand(1,4),rand(1,4)];
+      const total=counts.reduce((a,b)=>a+b,0);
+      return mkB(`A dot plot has ${counts[0]} dots at ${n}, ${counts[1]} at ${n+1} and ${counts[2]} at ${n+2}. How many values are there in all?`,
+        `Un diagrama de puntos tiene ${counts[0]} puntos en ${n}, ${counts[1]} en ${n+1} y ${counts[2]} en ${n+2}. ¿Cuántos valores hay en total?`,
+        String(total),nearWrongs(total,3,2)); },
+  ])();
 }
+
 function u8bMedium(){
-  const bins=['1–5','6–10','11–15','16–20'];
-  const freqs=[rand(2,8),rand(5,12),rand(3,9),rand(1,5)];
-  const maxI=freqs.indexOf(Math.max(...freqs));
-  // On a tie, two intervals are equally correct but only the first is accepted,
-  // so nudge the winner clear of the runner-up.
-  const runnerUp=Math.max(...freqs.filter((_,i)=>i!==maxI));
-  if(freqs[maxI]===runnerUp) freqs[maxI]=runnerUp+1;
-  return {en:`A histogram shows: ${bins.map((b,i)=>b+': '+freqs[i]+' students').join(', ')}. Which interval has the most students?`,
-    es:`Un histograma muestra: ${bins.map((b,i)=>b+': '+freqs[i]+' estudiantes').join(', ')}. ¿Qué intervalo tiene más estudiantes?`,
-    answer:bins[maxI],choices:shuf(bins)};
+  const BINS=['1–5','6–10','11–15','16–20'];
+  const spread=()=>{ const f=[rand(2,8),rand(5,12),rand(3,9),rand(1,5)];
+    const i=f.indexOf(Math.max(...f));
+    const runnerUp=Math.max(...f.filter((_,j)=>j!==i));
+    if(f[i]===runnerUp) f[i]=runnerUp+1;      // a tie makes two answers correct
+    return {f,i}; };
+  return pick([
+    ()=>{ const {f,i}=spread();
+      return {en:`A histogram shows: ${BINS.map((b,j)=>b+': '+f[j]+' students').join(', ')}. Which interval has the most students?`,
+        es:`Un histograma muestra: ${BINS.map((b,j)=>b+': '+f[j]+' estudiantes').join(', ')}. ¿Qué intervalo tiene más estudiantes?`,
+        answer:BINS[i],choices:shuf(BINS)}; },
+    ()=>{ const {f}=spread();
+      const least=f.indexOf(Math.min(...f));
+      const runnerUp=Math.min(...f.filter((_,j)=>j!==least));
+      if(f[least]===runnerUp) f[least]=runnerUp-1;
+      return {en:`A histogram shows: ${BINS.map((b,j)=>b+': '+f[j]+' students').join(', ')}. Which interval has the fewest students?`,
+        es:`Un histograma muestra: ${BINS.map((b,j)=>b+': '+f[j]+' estudiantes').join(', ')}. ¿Qué intervalo tiene menos estudiantes?`,
+        answer:BINS[f.indexOf(Math.min(...f))],choices:shuf(BINS)}; },
+    ()=>{ const {f}=spread();
+      const total=f.reduce((a,b)=>a+b,0);
+      return mkB(`A histogram shows: ${BINS.map((b,j)=>b+': '+f[j]+' students').join(', ')}. How many students were surveyed?`,
+        `Un histograma muestra: ${BINS.map((b,j)=>b+': '+f[j]+' estudiantes').join(', ')}. ¿Cuántos estudiantes fueron encuestados?`,
+        String(total),nearWrongs(total,3,4)); },
+    ()=>{ const {f}=spread();
+      const upper=f[2]+f[3];
+      return mkB(`A histogram shows: ${BINS.map((b,j)=>b+': '+f[j]+' students').join(', ')}. How many scored 11 or more?`,
+        `Un histograma muestra: ${BINS.map((b,j)=>b+': '+f[j]+' estudiantes').join(', ')}. ¿Cuántos obtuvieron 11 o más?`,
+        String(upper),nearWrongs(upper,3,3)); },
+  ])();
 }
+
 function u8bHard(){
-  const vals=[3,5,5,6,7,7,7,8,9,10];
-  const [choices,choices_es]=shufParallel(
-    ['Around 5–8','Around 1–3','Around 9–11','Equally spread'],
-    ['Alrededor de 5–8','Alrededor de 1–3','Alrededor de 9–11','Igualmente distribuido']);
-  return {en:`A dot plot shows: ${vals.join(', ')}. Where does the data CLUSTER?`,
-    es:`Un diagrama de puntos muestra: ${vals.join(', ')}. ¿Dónde se AGRUPA el dato?`,
-    answer:'Around 5–8',choices,choices_es};
+  return pick([
+    ()=>{ const c=rand(4,9);
+      // Cluster the data around c instead of shipping one fixed array.
+      const vals=[c-2,c,c,c+1,c+1,c+1,c+2,c+3,c-1,c+4].sort((a,b)=>a-b);
+      const [choices,choices_es]=shufParallel(
+        [`Around ${c-1}–${c+2}`,`Around ${c-6}–${c-4}`,`Around ${c+5}–${c+7}`,'Equally spread'],
+        [`Alrededor de ${c-1}–${c+2}`,`Alrededor de ${c-6}–${c-4}`,`Alrededor de ${c+5}–${c+7}`,'Igualmente distribuido']);
+      return {en:`A dot plot shows: ${vals.join(', ')}. Where does the data CLUSTER?`,
+        es:`Un diagrama de puntos muestra: ${vals.join(', ')}. ¿Dónde se AGRUPA el dato?`,
+        answer:`Around ${c-1}–${c+2}`,choices,choices_es}; },
+    ()=>{ const c=rand(5,9),out=c+rand(9,14);
+      const vals=[c-1,c,c,c+1,c+1,c+2,out].sort((a,b)=>a-b);
+      return mkB(`A dot plot shows: ${vals.join(', ')}. Which value is the outlier?`,
+        `Un diagrama de puntos muestra: ${vals.join(', ')}. ¿Cuál valor es el atípico?`,
+        String(out),[String(c),String(c-1),String(c+2)]); },
+    ()=>{ const c=rand(4,8);
+      const vals=[c,c,c+1,c+1,c+1,c+2,c+2].sort((a,b)=>a-b);
+      const [choices,choices_es]=shufParallel(
+        ['Fairly symmetric','Strongly skewed left','Strongly skewed right','Two separate clusters'],
+        ['Bastante simétrico','Muy sesgado a la izquierda','Muy sesgado a la derecha','Dos grupos separados']);
+      return {en:`A dot plot shows: ${vals.join(', ')}. How would you describe its shape?`,
+        es:`Un diagrama de puntos muestra: ${vals.join(', ')}. ¿Cómo describirías su forma?`,
+        answer:'Fairly symmetric',choices,choices_es}; },
+    ()=>{ const c=rand(4,8),out=c+rand(10,15);
+      const vals=[c,c,c+1,c+1,c+2,out];
+      const noOut=[c,c,c+1,c+1,c+2];
+      const [choices,choices_es]=shufParallel(
+        ['The mean','The median','The mode','The range'],
+        ['La media','La mediana','La moda','El rango']);
+      return {en:`A dot plot shows: ${vals.join(', ')}. The value ${out} is far from the rest. Which measure of centre does it pull the most?`,
+        es:`Un diagrama de puntos muestra: ${vals.join(', ')}. El valor ${out} está lejos del resto. ¿Qué medida de centro afecta más?`,
+        answer:'The mean',choices,choices_es}; },
+  ])();
 }
 
 // ── u8c: Mean and MAD ────────────────────────────────────────
