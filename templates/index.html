@@ -977,20 +977,10 @@ function reRenderGameQuestion(){
   loadSkillButtons();
 }
 
-const LEVELS = [
-  {level:1,  xp:0,      title:'Math Squire',      title_es:'Escudero Matemático',    emoji:'🧑'},
-  {level:2,  xp:900,    title:'Apprentice',        title_es:'Aprendiz',               emoji:'📚'},
-  {level:3,  xp:2100,   title:'Scout',             title_es:'Explorador',             emoji:'🗺️'},
-  {level:4,  xp:3900,   title:'Number Knight',     title_es:'Caballero de los Números',emoji:'⚔️'},
-  {level:5,  xp:6300,   title:'Equation Mage',     title_es:'Mago de Ecuaciones',     emoji:'🔮'},
-  {level:6,  xp:9300,   title:'Ratio Ranger',      title_es:'Guardián de Razones',    emoji:'🏹'},
-  {level:7,  xp:12900,  title:'Fraction Warrior',  title_es:'Guerrero de Fracciones', emoji:'🛡️'},
-  {level:8,  xp:17100,  title:'Spell Caster',      title_es:'Lanzador de Hechizos',   emoji:'✨'},
-  {level:9,  xp:21900,  title:'Math Champion',     title_es:'Campeón de Matemáticas', emoji:'🏆'},
-  {level:10, xp:27600,  title:'Grand Wizard',      title_es:'Gran Brujo',             emoji:'🧙'},
-  {level:11, xp:34500,  title:'Arcane Master',     title_es:'Maestro Arcano',         emoji:'⚡'},
-  {level:12, xp:43500,  title:'Math Legend',       title_es:'Leyenda Matemática',     emoji:'🌟'},
-];
+// Injected by the server from app.py's LEVELS table — the single source of
+// truth for the level ladder. Do not hard-code a second copy here; the two
+// drifted apart once already (levels 3-5 had different titles server-side).
+const LEVELS = {{ levels|tojson }};
 
 // IM 6th Grade units (exact names from Illustrative Mathematics)
 const UNIT_GROUPS = [

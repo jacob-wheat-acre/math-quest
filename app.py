@@ -48,11 +48,29 @@ ITEMS = {
 BY_RARITY = {r: [k for k, v in ITEMS.items() if v['rarity'] == r]
              for r in ['common', 'uncommon', 'rare', 'legendary']}
 
-LEVEL_THRESHOLDS = [0, 900, 2100, 3900, 6300, 9300, 12900, 17100, 21900, 27600, 34500, 43500]
-LEVEL_TITLES  = ['', 'Math Squire', 'Apprentice', 'Adventurer', 'Knight', 'Spellblade',
-                 'Ratio Ranger', 'Fraction Warrior', 'Spell Caster', 'Math Champion',
-                 'Grand Wizard', 'Arcane Master', 'Math Legend']
-LEVEL_EMOJIS  = ['', '🧑', '📚', '🗺️', '⚔️', '🔮', '🏹', '🛡️', '✨', '🏆', '🧙', '⚡', '🌟']
+# The single source of truth for the level ladder. The client used to carry its
+# own copy of this table; index.html now receives it from here (see index()), so
+# a student's own screen and the display board can no longer disagree about what
+# level they are or what it is called.
+LEVELS = [
+    {'level': 1,  'xp': 0,     'title': 'Math Squire',     'title_es': 'Escudero Matemático',      'emoji': '🧑'},
+    {'level': 2,  'xp': 900,   'title': 'Apprentice',      'title_es': 'Aprendiz',                      'emoji': '📚'},
+    {'level': 3,  'xp': 2100,  'title': 'Scout',           'title_es': 'Explorador',                    'emoji': '🗺️'},
+    {'level': 4,  'xp': 3900,  'title': 'Number Knight',   'title_es': 'Caballero de los Números', 'emoji': '⚔️'},
+    {'level': 5,  'xp': 6300,  'title': 'Equation Mage',   'title_es': 'Mago de Ecuaciones',            'emoji': '🔮'},
+    {'level': 6,  'xp': 9300,  'title': 'Ratio Ranger',    'title_es': 'Guardián de Razones',      'emoji': '🏹'},
+    {'level': 7,  'xp': 12900, 'title': 'Fraction Warrior','title_es': 'Guerrero de Fracciones',        'emoji': '🛡️'},
+    {'level': 8,  'xp': 17100, 'title': 'Spell Caster',    'title_es': 'Lanzador de Hechizos',          'emoji': '✨'},
+    {'level': 9,  'xp': 21900, 'title': 'Math Champion',   'title_es': 'Campeón de Matemáticas','emoji': '🏆'},
+    {'level': 10, 'xp': 27600, 'title': 'Grand Wizard',    'title_es': 'Gran Brujo',                    'emoji': '🧙'},
+    {'level': 11, 'xp': 34500, 'title': 'Arcane Master',   'title_es': 'Maestro Arcano',                'emoji': '⚡'},
+    {'level': 12, 'xp': 43500, 'title': 'Math Legend',     'title_es': 'Leyenda Matemática',       'emoji': '🌟'},
+]
+
+# Derived views, indexed by level number (so index 0 is unused padding).
+LEVEL_THRESHOLDS = [l['xp'] for l in LEVELS]
+LEVEL_TITLES     = [''] + [l['title'] for l in LEVELS]
+LEVEL_EMOJIS     = [''] + [l['emoji'] for l in LEVELS]
 AV_EMOJIS     = {'knight': '🤺', 'archer': '🏹', 'mage': '🧙', 'wizard': '🧙‍♀️',
                  'bard': '🎭', 'dragon': '🐉', 'legend': '🌟'}
 
@@ -250,7 +268,7 @@ def api_auth():
 # ── Game routes ───────────────────────────────────────────────
 @app.route('/')
 def index():
-    return render_template('index.html')
+    return render_template('index.html', levels=LEVELS)
 
 @app.route('/favicon.ico')
 def favicon():
