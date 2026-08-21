@@ -54,6 +54,23 @@
                   letter-spacing:.08em; text-transform:uppercase; margin-bottom:16px; }
 
     /* ── QR panel ── */
+    .conn-panel{margin-top:14px;padding:12px;border-radius:12px;background:rgba(255,255,255,.03);
+      border:1px solid var(--line);font-size:.78rem}
+    .conn-hdr{font-weight:800;font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;
+      color:var(--muted);margin-bottom:8px}
+    .conn-addr{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+    .conn-addr code{background:#141834;padding:3px 7px;border-radius:6px;font-size:.76rem;
+      color:var(--text);font-weight:700;flex:1;overflow-wrap:anywhere}
+    .conn-copy{cursor:pointer;border:0;background:transparent;color:var(--muted);font-size:.8rem}
+    .conn-copy:hover{color:var(--text)}
+    .conn-status{margin:10px 0 6px;font-weight:800;padding:8px 10px;border-radius:9px}
+    .conn-ok{background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.4);color:#4ade80}
+    .conn-wait{background:rgba(251,191,36,.10);border:1px solid rgba(251,191,36,.35);color:#fbbf24}
+    .conn-row{display:flex;gap:8px;align-items:center;padding:4px 0;color:var(--muted);font-size:.74rem}
+    .conn-row .cd{font-weight:800;color:var(--text)}
+    .conn-help{margin-top:8px;font-size:.72rem;color:var(--muted);line-height:1.5}
+    .conn-help code{display:block;background:#141834;padding:7px 9px;border-radius:7px;
+      margin-top:5px;color:#fbbf24;font-size:.68rem;overflow-wrap:anywhere}
     .qr-wrap { background:#fff; border-radius:var(--radius); padding:10px; width:100%;
                box-shadow:0 4px 20px rgba(0,0,0,.4); margin-bottom:13px; }
     .qr-wrap img { width:100%; display:block; border-radius:4px; }
@@ -314,6 +331,14 @@
       <div class="card-title">📱 Join the Game</div>
       <div class="qr-wrap"><img src="data:image/png;base64,{{ qr }}" alt="QR code to join"></div>
       <div class="url-box">{{ url }}</div>
+
+      <div id="connPanel" class="conn-panel">
+        <div class="conn-hdr">📶 How students connect</div>
+        <div class="conn-addrs" id="connAddrs"></div>
+        <div class="conn-status" id="connStatus">Checking…</div>
+        <div class="conn-list" id="connList"></div>
+        <div class="conn-help" id="connHelp"></div>
+      </div>
       <p class="hint">Students scan the QR code or type the URL<br>into any browser on school WiFi</p>
     </div>
 
@@ -639,6 +664,53 @@
 function esc(s){ return String(s ?? '')
   .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
   .replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+// ── Connection diagnostics ────────────────────────────────
+// Answers the question a teacher cannot otherwise answer: has any student
+// device actually reached this server? If nothing ever appears here, the
+// problem is the network or the firewall, not the app.
+async function loadConnections(){
+  let d;
+  try{ d = await (await fetch('/api/connections')).json(); }catch{ return; }
+  if(!d.ok) return;
+
+  const urls = [`http://${d.hostname.replace(/\.local$/,'')}:${d.port}`,
+                ...d.addresses.map(a=>`http://${a}:${d.port}`)];
+  document.getElementById('connAddrs').innerHTML = urls.map(u=>`
+    <div class="conn-addr"><code>${esc(u)}</code>
+      <button class="conn-copy" title="Copy" data-url="${esc(u)}">📋</button></div>`).join('')
+    + (d.addresses.length > 1
+        ? `<div style="color:var(--muted);font-size:.7rem;margin-top:4px">More than one address — try each; a VPN can add one students cannot reach.</div>`
+        : '');
+  document.querySelectorAll('.conn-copy').forEach(b=>{
+    b.onclick = () => navigator.clipboard?.writeText(b.dataset.url);
+  });
+
+  const st = document.getElementById('connStatus');
+  if(d.other_count > 0){
+    st.className = 'conn-status conn-ok';
+    st.textContent = `✅ ${d.other_count} student device${d.other_count===1?'':'s'} reached this computer`;
+  } else {
+    st.className = 'conn-status conn-wait';
+    st.textContent = '⏳ No student device has connected yet';
+  }
+
+  document.getElementById('connList').innerHTML = d.devices.map(x=>`
+    <div class="conn-row">
+      <span class="cd">${esc(x.device)}${x.is_self?' (this computer)':''}</span>
+      <span>${esc(x.ip)}</span>
+      <span style="margin-left:auto">${x.ago < 10 ? 'just now' : x.ago+'s ago'}</span>
+    </div>`).join('');
+
+  document.getElementById('connHelp').innerHTML = d.other_count > 0 ? '' :
+    `Open this address on a phone or tablet joined to the same Wi-Fi — this panel
+     should tick over within a few seconds.`
+    + (d.windows ? `<br>If it does not, Windows Firewall is the usual cause. Ask IT to run:
+       <code>netsh advfirewall firewall add rule name="Math Quest" dir=in action=allow protocol=TCP localport=${d.port}</code>`
+                 : '');
+}
+loadConnections();
+setInterval(loadConnections, 5000);
 
 // ── Diagnostics view toggle ───────────────────────────────
 function diagView(v) {

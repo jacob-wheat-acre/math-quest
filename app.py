@@ -1,4 +1,4 @@
-import sqlite3, socket, io, base64, os, json, random, re
+import sqlite3, socket, io, base64, os, json, random, re, time
 from datetime import date, timedelta
 from functools import wraps
 from flask import Flask, render_template, request, jsonify, redirect, session
@@ -759,6 +759,81 @@ def init_db():
                 c.execute('UPDATE characters SET level=? WHERE name=?', (calc_level(cxp), cname))
         except Exception:
             pass
+
+# ── Connection diagnostics ────────────────────────────────────
+# The failure everyone hits is invisible: the server runs fine on the teacher's
+# screen while every student device is silently blocked by a firewall or by
+# client isolation on the school Wi-Fi. Recording which devices actually reach
+# us turns that into something she can see before a lesson rather than during
+# one. In memory on purpose — it is a per-session view, not history to keep.
+CLIENT_SEEN = {}
+MAX_CLIENTS = 200
+
+def local_ipv4s():
+    """Every IPv4 this machine answers on, not just the default route.
+
+    A work laptop on a VPN often routes 8.8.8.8 down the tunnel, so get_ip()
+    can report an address no student can reach. Showing all of them lets the
+    teacher try the one that matches the classroom network.
+    """
+    ips = set()
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ips.add(info[4][0])
+    except Exception:
+        pass
+    ips.add(get_ip())
+    return sorted(i for i in ips if not i.startswith('127.'))
+
+@app.before_request
+def _record_client():
+    # Only student-facing traffic counts; the teacher's own dashboard polling
+    # would otherwise look like a connected device.
+    if request.path.startswith(('/teacher', '/api/connections', '/favicon')):
+        return
+    ip = request.remote_addr or '?'
+    now = time.time()
+    seen = CLIENT_SEEN.get(ip)
+    if seen:
+        seen['last'] = now
+        seen['hits'] += 1
+    elif len(CLIENT_SEEN) < MAX_CLIENTS:
+        CLIENT_SEEN[ip] = {'first': now, 'last': now, 'hits': 1,
+                           'ua': (request.headers.get('User-Agent') or '')[:120]}
+
+def describe_device(ua):
+    """A rough label so a teacher can tell which row is which device."""
+    ua = ua or ''
+    for needle, label in (('iPad', 'iPad'), ('iPhone', 'iPhone'), ('Android', 'Android'),
+                          ('CrOS', 'Chromebook'), ('Macintosh', 'Mac'),
+                          ('Windows', 'Windows PC'), ('Linux', 'Linux')):
+        if needle in ua:
+            return label
+    return 'Device'
+
+@app.route('/api/connections')
+@require_teacher
+def api_connections():
+    mine = set(local_ipv4s()) | {'127.0.0.1', '::1'}
+    now  = time.time()
+    devices = [{
+        'ip':      ip,
+        'device':  describe_device(v['ua']),
+        'hits':    v['hits'],
+        'ago':     int(now - v['last']),
+        'is_self': ip in mine,
+    } for ip, v in CLIENT_SEEN.items()]
+    devices.sort(key=lambda d: d['ago'])
+    others = [d for d in devices if not d['is_self']]
+    return jsonify({
+        'ok': True,
+        'hostname':   socket.gethostname(),
+        'port':       PORT,
+        'addresses':  local_ipv4s(),
+        'devices':    devices,
+        'other_count': len(others),
+        'windows':    _platform.system() == 'Windows',
+    })
 
 # ── Auth routes ───────────────────────────────────────────────
 @app.route('/api/players')
